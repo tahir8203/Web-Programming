@@ -1,0 +1,91 @@
+/* Week 6 — DOM, PHP forms (GET vs POST), PHP arrays and functions. Baseline: Week_06_DOM_PHP_Forms_and_Arrays.pptx + course outline. */
+(function(){
+const h=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const helloForm='<form method="post" action="hello.php">\n  Name: <input name="user">\n  <button type="submit">Send</button>\n</form>';
+const searchForm='<form method="get" action="search.php">\n  <input name="q" value="ajax">\n  <button type="submit">Search</button>\n</form>';
+const marksForm='<form method="post" action="grades.php">\n  Web: <input type="number" name="marks[]" value="85" required><br>\n  Compiler: <input type="number" name="marks[]" value="72" required><br>\n  AI: <input type="number" name="marks[]" value="64" required><br>\n  <button type="submit">Calculate</button>\n</form>';
+const r1=x=>String(Math.round(x*10)/10);
+const grade=a=>a>=80?'A':a>=60?'B':a>=50?'C':'F';
+
+WP.week(6,{
+title:'DOM, PHP Forms, Arrays & Functions',
+summary:'The DOM tree and its methods, PHP form handling with GET/POST, PHP arrays, foreach and functions.',
+intro:'Session 1 stays in the **browser**: JavaScript reads and changes the page through the **DOM**. Session 2 moves to the **server**: PHP receives form data safely, stores lists in **arrays** and reuses code with **functions**. Together they are Assignment-2.',
+goals:['Explain the DOM tree and select elements with `getElementById` and `querySelector`','Change text, styles and classes, add and remove elements, and attach events','Read `$_GET` / `$_POST` safely with `??` and `htmlspecialchars()`','Use indexed and associative arrays with `foreach`, and write PHP functions that `return` values'],
+lessons:[
+{title:'What is the DOM?',
+ text:'When the browser loads HTML, it builds a **tree of objects** in memory called the **DOM** (Document Object Model). Every tag becomes a **node**. JavaScript can find any node and change it — the page updates instantly, without reloading.',
+ viz:{type:'dom'},
+ table:{head:['Method / property','What it does','Example'],rows:[['`getElementById("id")`','find ONE element by its id (fastest)','`document.getElementById("title")`'],['`querySelector("css")`','find the FIRST element matching any CSS selector','`document.querySelector(".card p")`'],['`.textContent`','read or set plain text (safe)','`el.textContent = "Saved!"`'],['`.style`','change a CSS property','`el.style.color = "green"`'],['`addEventListener`','run a function on an event','`btn.addEventListener("click", fn)`']]},
+ code:{lang:'html',run:'js',file:'shop.html',
+  src:'<h2 id="title">My Shop</h2>\n<p class="price">Price: Rs. 500</p>\n<button id="btn">Apply 10% discount</button>\n<script>\n  const title = document.getElementById("title");\n  const price = document.querySelector(".price");\n  const btn = document.getElementById("btn");\n  title.textContent = "Ali\'s Book Shop";\n  btn.addEventListener("click", function () {\n    price.textContent = "Price: Rs. 450";\n    price.style.color = "green";\n    btn.disabled = true;\n  });\n</script>',
+  lines:[[1,'A heading with id **title**.'],[2,'A paragraph with class **price**.'],[3,'A button with id **btn**.'],[4,'Start of JavaScript.'],[5,'`document` is the whole page. `getElementById` returns the heading node.'],[6,'`querySelector(".price")` uses a CSS selector (a dot = class) and returns the first match.'],[7,'Find the button too.'],[8,'Change the heading text at once — the page never shows “My Shop”.'],[9,'`addEventListener("click", …)`: when the button is clicked, run this function.'],[10,'Replace the price text.'],[11,'Change its CSS colour.'],[12,'`disabled = true` greys the button out so the discount is applied only once.'],[13,'End of the click function.'],[14,'End of the script.']]},
+ tip:'The script is placed **after** the elements. If it ran before them, `getElementById` would find nothing (null).',
+ task:'Click the button. Then change the code so the heading turns blue when the discount is applied.'},
+{title:'Adding and removing elements',
+ text:'The DOM is not fixed: JavaScript can **create** new nodes, **attach** them to the tree, add **classes** and **remove** nodes. This is how to-do lists, chat messages and “add another row” buttons work.',
+ code:{lang:'html',run:'js',file:'subjects.html',
+  src:'<style>.new { color: blue; }</style>\n<input id="item" placeholder="Subject name">\n<button onclick="addItem()">Add</button>\n<button onclick="removeLast()">Remove last</button>\n<ul id="list">\n  <li>HTML</li>\n</ul>\n<script>\n  function addItem() {\n    const text = document.getElementById("item").value;\n    if (text.trim() === "") return;\n    const li = document.createElement("li");\n    li.textContent = text;\n    li.classList.add("new");\n    document.getElementById("list").appendChild(li);\n    console.log("Added: " + text);\n  }\n  function removeLast() {\n    const last = document.querySelector("#list li:last-child");\n    if (last) last.remove();\n  }\n</script>',
+  lines:[[1,'A CSS class `.new` that colours text blue.'],[2,'Text box for a new subject.'],[3,'Add button → runs addItem().'],[4,'Remove button → runs removeLast().'],[5,'The list we will grow, id **list**.'],[6,'It starts with one item.'],[7,'End of the list.'],[8,'Start of JavaScript.'],[9,'The add function.'],[10,'Read the typed subject.'],[11,'Empty? `return` leaves the function early — nothing is added.'],[12,'`createElement("li")` makes a brand-new <li> node. It is not on the page yet.'],[13,'Give it the typed text (`textContent` is safe: tags are shown as text).'],[14,'`classList.add("new")` gives it the CSS class → blue.'],[15,'`appendChild` attaches the node as the last child of the list → now it appears.'],[16,'Log a message in the console (shown under the preview).'],[17,'End of addItem.'],[18,'The remove function.'],[19,'`#list li:last-child` = the last <li> inside #list.'],[20,'If one exists, `.remove()` deletes it from the tree.'],[21,'End of removeLast.'],[22,'End of the script.']]},
+ mistake:{wrong:'el.innerHTML = userInput;',right:'el.textContent = userInput;',why:'`innerHTML` treats the text as HTML, so a user could inject a `<script>` or a fake form (XSS). `textContent` always shows it as plain text.'},
+ task:'Type `<b>PHP</b>` and press Add. Because we used textContent you see the tags as text, not bold — that is the safe behaviour.'},
+{title:'PHP forms: GET vs POST, safely',
+ text:'When a form is submitted, PHP puts the fields into two built-in arrays: `$_GET` (data in the URL) and `$_POST` (data in the request body). Never trust what users type: check that the field exists and **escape** it before printing it.',
+ viz:{type:'getpost'},
+ points:['`$_SERVER["REQUEST_METHOD"]` tells you if the page was opened normally (GET) or by a form POST.','`$_POST["user"] ?? ""` — the `??` operator gives "" when the field is missing, so no “Undefined array key” warning.','`htmlspecialchars()` turns `<` and `>` into `&lt;` and `&gt;`, so typed HTML or scripts are shown, not run.','Use **GET** for searches and shareable links; **POST** for logins and saving records.'],
+ code:[{title:'hello.php — a POST form that greets you',lang:'php',file:'hello.php',url:'localhost/hello.php',
+  src:'<?php\n$name = "";\nif ($_SERVER["REQUEST_METHOD"] === "POST") {\n    $name = htmlspecialchars($_POST["user"] ?? "");\n}\n?>\n<form method="post" action="hello.php">\n  Name: <input name="user">\n  <button type="submit">Send</button>\n</form>\n<?php if ($name !== "") { ?>\n  <p>Hello, <?php echo $name; ?>!</p>\n<?php } ?>',
+  lines:[[1,'`<?php` starts PHP code. Apache runs it on the server before anything is sent.'],[2,'Start with an empty name.'],[3,'Was the page reached by submitting the form with POST?'],[4,'Read the field **user** (or "" if missing) and escape it with `htmlspecialchars()`.'],[5,'End of the if.'],[6,'`?>` ends PHP; what follows is normal HTML sent to the browser.'],[7,'The form posts back to the **same file**.'],[8,'The input’s `name="user"` becomes the key in `$_POST["user"]`.'],[9,'Submit button.'],[10,'End of form.'],[11,'PHP again: only if a name was sent…'],[12,'…print the greeting. `echo` outputs text into the HTML.'],[13,'Close the if block.']],
+  html:'<!DOCTYPE html><html><body style="font-family:Arial">'+helloForm+'</body></html>',
+  server:req=>({html:'<!DOCTYPE html><html><body style="font-family:Arial">'+helloForm+((req.data.user||'')!==''?'\n<p>Hello, '+h(req.data.user)+'!</p>':'')+'</body></html>'}),
+  note:'PHP runs on the server. Press **Run**, type a name (try `<b>Ali</b>` too) and submit: the panel shows the page PHP sends back.'},
+ {title:'search.php — reading GET data from the URL',lang:'php',file:'search.php',url:'localhost/search.html',
+  src:'<?php\n$q = $_GET["q"] ?? "";\necho "<p>You searched for: " . htmlspecialchars($q) . "</p>";\n?>',
+  lines:[[1,'Start PHP.'],[2,'`$_GET["q"]` reads `?q=…` from the URL. `?? ""` avoids a warning when there is no q.'],[3,'The dot `.` joins strings in PHP. Print the search word, escaped.'],[4,'End PHP.']],
+  html:'<!DOCTYPE html><html><body style="font-family:Arial"><p>search.html</p>'+searchForm+'</body></html>',
+  server:req=>({html:'<!DOCTYPE html><html><body style="font-family:Arial"><p>You searched for: '+h(req.data.q)+'</p></body></html>'}),
+  note:'Press **Run**, then submit the search form: watch `?q=…` appear in the address bar — that is GET.'}],
+ mistake:{wrong:'echo $_POST["name"];   // before the form is sent',right:'$name = $_POST["name"] ?? "";',why:'Before submission the key does not exist, so PHP shows an “Undefined array key” warning. `??` gives a safe default.'}},
+{title:'PHP arrays and foreach',
+ text:'An **array** stores many values in one variable. An **indexed** array uses numbers 0, 1, 2…; an **associative** array uses names (keys) like `"name"`. The `foreach` loop visits every element.',
+ viz:{type:'foreach'},
+ code:[{title:'Indexed and associative arrays',lang:'php',file:'arrays.php',
+  src:'<?php\n$langs = ["HTML", "CSS", "PHP"];\necho $langs[0] . "<br>";\necho "Total: " . count($langs) . "<br>";\n$langs[] = "MySQL";\nforeach ($langs as $l) {\n    echo "- $l<br>";\n}\n$student = ["name" => "Ayesha", "sem" => 7];\necho $student["name"] . " is in semester " . $student["sem"];\n?>',
+  lines:[[1,'Start PHP.'],[2,'An **indexed** array of 3 strings. Positions are 0, 1, 2.'],[3,'`$langs[0]` = the FIRST element. `<br>` is a line break in the HTML output.','HTML'],[4,'`count()` returns how many elements: 3.','Total: 3'],[5,'`$langs[] = …` adds a new element at the end (now 4).'],[6,'`foreach` takes each element in turn and puts it in `$l`.'],[7,'Variables inside double quotes are replaced by their value.','- HTML\n- CSS\n- PHP\n- MySQL'],[8,'End of loop: it ran 4 times.'],[9,'An **associative** array: key `=>` value.'],[10,'Read values by their key name.','Ayesha is in semester 7'],[11,'End PHP.']],
+  html:'<!DOCTYPE html><html><body style="font-family:Arial">HTML<br>Total: 3<br>- HTML<br>- CSS<br>- PHP<br>- MySQL<br>Ayesha is in semester 7</body></html>'},
+ {title:'foreach with key => value: a marks table',lang:'php',file:'marks.php',
+  src:'<?php\n$marks = ["Web" => 85, "Compiler" => 72, "AI" => 64];\necho "<table border=\'1\'>";\nforeach ($marks as $subject => $m) {\n    echo "<tr><td>$subject</td><td>$m</td></tr>";\n}\necho "</table>";\n?>',
+  lines:[[1,'Start PHP.'],[2,'Subject names are the keys, marks are the values.'],[3,'Print the opening `<table>` tag. Single quotes inside double quotes are fine.'],[4,'`$subject => $m`: each round gives the key AND the value.'],[5,'One table row per subject.'],[6,'End of loop (3 rounds → 3 rows).'],[7,'Close the table.'],[8,'End PHP.']],
+  html:'<!DOCTYPE html><html><body style="font-family:Arial"><table border=\'1\'><tr><td>Web</td><td>85</td></tr><tr><td>Compiler</td><td>72</td></tr><tr><td>AI</td><td>64</td></tr></table></body></html>'}],
+ mistake:{wrong:'$arr = ["a" => 1];\necho $arr[0];',right:'$arr = ["a" => 1];\necho $arr["a"];',why:'An associative array has no position 0; read it by its **key**.'}},
+{title:'PHP functions',
+ text:'A **function** groups code under a name so you can reuse it. It can take **parameters** (inputs), have **default values**, and send back a result with `return`.',
+ code:{lang:'php',file:'functions.php',
+  src:'<?php\nfunction calcGrade($marks) {\n    if ($marks >= 80) return "A";\n    if ($marks >= 60) return "B";\n    return "C";\n}\nfunction average($arr) {\n    return array_sum($arr) / count($arr);\n}\nfunction greet($name = "Student") {\n    return "Hello, $name!";\n}\n$marks = [85, 72, 64];\n$avg = average($marks);\necho "Average: " . round($avg, 1) . "<br>";\necho "Grade: " . calcGrade($avg) . "<br>";\necho greet("Bilal") . "<br>" . greet();\n?>',
+  lines:[[1,'Start PHP.'],[2,'Declare `calcGrade` with one parameter `$marks`.'],[3,'80 or more → `return "A"` and leave the function immediately.'],[4,'Otherwise 60 or more → "B".'],[5,'Everything else → "C".'],[6,'End of calcGrade.'],[7,'A second function that receives a whole array.'],[8,'`array_sum` adds all values; `count` gives how many. Sum ÷ count = average.'],[9,'End of average.'],[10,'A **default value**: if no name is given, `$name` is "Student".'],[11,'Return a greeting string.'],[12,'End of greet.'],[13,'Three marks in an indexed array.'],[14,'Call average: (85 + 72 + 64) ÷ 3 = 73.666…'],[15,'`round($avg, 1)` keeps 1 decimal place.','Average: 73.7'],[16,'73.67 is below 80 but at least 60 → B.','Grade: B'],[17,'With a name, and without one (the default is used).','Hello, Bilal!\nHello, Student!'],[18,'End PHP.']],
+  html:'<!DOCTYPE html><html><body style="font-family:Arial">Average: 73.7<br>Grade: B<br>Hello, Bilal!<br>Hello, Student!</body></html>'},
+ tip:'A function that **returns** a value is more useful than one that echoes: you can print the result, store it, or pass it to another function.'},
+{title:'Practice: grade calculator (Assignment-2 style)',
+ text:'Now combine a form, an array and functions. Inputs named `marks[]` (with square brackets) arrive in PHP as **one array** `$_POST["marks"]`. PHP averages them and returns a grade.',
+ code:{lang:'php',file:'grades.php',url:'localhost/marks.html',
+  src:'<?php\nfunction getGrade($avg) {\n    if ($avg >= 80) return "A";\n    if ($avg >= 60) return "B";\n    if ($avg >= 50) return "C";\n    return "F";\n}\n$marks = $_POST["marks"] ?? [];\nif (count($marks) > 0) {\n    $avg = array_sum($marks) / count($marks);\n    echo "<p>Average: " . round($avg, 1) . "</p>";\n    echo "<p>Grade: " . getGrade($avg) . "</p>";\n}\n?>',
+  lines:[[1,'Start PHP.'],[2,'A function that turns an average into a grade.'],['3-5','Check from the highest grade down; the first true condition returns.'],[6,'Below 50 → F.'],[7,'End of the function.'],[8,'All inputs called `marks[]` arrive as one array. `?? []` = empty array if nothing was sent.'],[9,'Only calculate when at least one mark arrived.'],[10,'Average = sum ÷ how many.'],[11,'Print the average with 1 decimal.'],[12,'Call our function and print the grade.'],[13,'End of if.'],[14,'End PHP.']],
+  html:'<!DOCTYPE html><html><body style="font-family:Arial"><p>marks.html</p>'+marksForm+'</body></html>',
+  server:req=>{const m=(req.data.marks||[]).map(Number);if(!m.length)return{html:'<!DOCTYPE html><html><body></body></html>'};const a=m.reduce((x,y)=>x+y,0)/m.length;return{html:'<!DOCTYPE html><html><body style="font-family:Arial"><p>Average: '+r1(a)+'</p><p>Grade: '+grade(a)+'</p></body></html>'}},
+  note:'Press **Run**, change the marks and press **Calculate**. The panel shows the page grades.php would send back (PHP runs on the server, e.g. XAMPP).'},
+ task:'Make all three marks 90. Which grade do you get? Now try 40, 45, 50.'}
+],
+quiz:[
+ ['Which DOM method accepts any CSS selector like `.btn`?',['getElementById()','document.querySelector()','getElementsByTag()','document.find()'],1,'querySelector takes any CSS selector and returns the first match.'],
+ ['Why is `textContent` safer than `innerHTML` for user input?',['It is faster','It prevents injected HTML/scripts (XSS) from running','It changes colours','It works only in Chrome'],1,'textContent always shows text as text.'],
+ ['What does `htmlspecialchars()` do in PHP?',['Deletes HTML','Escapes < > & " so they show as text','Makes text bold','Encrypts passwords'],1,'It turns special characters into entities like &lt;.'],
+ ['How do you loop over keys and values of an array in PHP?',['for ($a in $k)','foreach ($a as $k => $v)','while ($k => $v)','each($a)'],1,'foreach with `$key => $value`.'],
+ ['What does `??` prevent in `$_POST["x"] ?? ""`?',['SQL injection','An “Undefined array key” warning','A slow page','A JavaScript error'],1,'It returns the default when the key does not exist.'],
+ ['Which keyword sends a value back from a PHP function?',['echo','send','return','give'],2,'`return` ends the function and gives back the value.'],
+ ['Which JavaScript line creates a new list item that is NOT yet on the page?',['document.createElement("li")','list.appendChild(li)','li.remove()','li.textContent = "x"'],0,'createElement makes the node; appendChild attaches it.'],
+ ['What is `$langs[0]` for `$langs = ["HTML", "CSS", "PHP"];`?',['CSS','PHP','HTML','3'],2,'Indexed arrays start at position 0.'],
+ ['Inputs named `marks[]` arrive in PHP as…',['three separate variables','one array $_POST["marks"]','a string with commas','nothing'],1,'The square brackets tell PHP to collect them into an array.']
+],
+lab:{title:'Assignment-2: Dynamic DOM + PHP grade calculator',steps:['In HTML/JS, add a button that uses DOM methods (`createElement`, `appendChild`) to add a new subject row (subject name + marks).','Submit all marks with POST to `grades.php` (use names like `subject[]` and `marks[]`).','In `grades.php`, build an associative array `subject => marks`.','Write a PHP function `getGrade($avg)` that returns A / B / C / F.','Print a formatted HTML report table using `foreach`, plus the average and grade.','Read every field with `?? ""` and print it with `htmlspecialchars()`.','Test on XAMPP (localhost), zip as `RollNo_Assignment2.zip` and commit to GitHub.'],note:'The instructor announces the submission details in class.'}
+});
+})();
