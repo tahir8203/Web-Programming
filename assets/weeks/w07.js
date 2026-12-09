@@ -49,7 +49,7 @@ lessons:[
   note:'PHP runs on the server. The panel shows the page list.php sends back when the table holds Ali and Ayesha.'},
  tip:'Pattern to remember: **connect → query → loop with fetch → print**.'},
 {title:'What is AJAX?',
- text:'**AJAX** (Asynchronous JavaScript And XML) lets JavaScript ask the server for data **in the background** and update **only one part** of the page. Today the reply is usually plain text or JSON instead of XML. You use it every day: username checks, search suggestions, like buttons.',
+ text:'**AJAX** (Asynchronous JavaScript And XML) lets JavaScript ask the server for data **in the background** and update **only one part** of the page. Today the reply is usually plain text or **JSON** (a short text format for data, covered in Week 12) instead of XML. You use it every day: username checks, search suggestions, like buttons.',
  viz:{type:'ajax'},
  table:{head:['','Traditional request','AJAX request'],rows:[['Who sends it','The browser (link / form)','JavaScript (XMLHttpRequest)'],['Server sends back','The **whole** HTML page','Only a little data'],['Page','Reloads, screen flashes','Stays; one `<div>` changes'],['User','Waits','Keeps working'],['Data used','More','Much less']]},
  points:['Benefit 1: **faster** — less data travels.','Benefit 2: **smoother** — no white flash, the user keeps typing.','Benefit 3: **less server work** — no need to rebuild the whole page.']},

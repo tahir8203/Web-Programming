@@ -30,10 +30,10 @@ function buildSlides(w){const d=WP.weeks[w],cal=window.WP_COURSE.calendar.find(x
       const lab=WP.codeLab(c);b.appendChild(lab);b._cl=lab.cl;if(P)lab.cl.setSpeed(P.speed);
       b.appendChild(el('p','pv-hint','<b>→</b> explains the next line · after the last line, <b>→</b> runs the code · <b>A</b> auto-explains'));return b}}));
     // 4) mistake / tip / task
-    if(L.mistake||L.tip||L.task)S.push({lesson:i,label:n+' · remember',make(){const b=el('div','pv-concept');let h='<div class="pv-kick">'+esc(L.title)+'</div><h2>Remember</h2>';
+    if(L.mistake||L.tip||L.task)S.push({lesson:i,label:n+' · remember',frags:L.task&&L.answer?1:0,show(b,f){const d=$('details.ans',b);if(d)d.open=f>0},make(){const b=el('div','pv-concept');let h='<div class="pv-kick">'+esc(L.title)+'</div><h2>Remember</h2>';
       if(L.mistake)h+='<div class="mistake"><div class="w">'+esc(L.mistake.wrong)+'</div><div class="r">'+esc(L.mistake.right)+'</div><div class="why">💡 '+md(L.mistake.why)+'</div></div>';
       if(L.tip)h+='<div class="callout tip"><b class="h">Remember</b>'+md(L.tip)+'</div>';
-      if(L.task)h+='<div class="callout task"><b class="h">Try it yourself</b>'+md(L.task)+'</div>';b.innerHTML=h;return b}});
+      if(L.task)h+='<div class="callout task">'+WP.taskHTML(L)+'</div>';b.innerHTML=h;return b}});
   });
   // quiz: one question per slide; → shows the answer, next → moves on
   (d.quiz||[]).forEach((q,qi)=>S.push({lesson:99,label:'Quiz '+(qi+1),quiz:1,make(){const b=el('div','pv-concept pv-q');
@@ -90,7 +90,7 @@ function onClick(e){const t=e.target;const b=t.closest('[data-p]');
     else if(k==='pause'){const c=ctl();if(c)c.pause();else{const bb=body();if(bb&&bb._cl)bb._cl.toggleAuto()}}
     else if(k==='theme')P.root.classList.toggle('light');return}
   // a click on plain slide content moves on; clicks on the code lab, animation, quiz or links act normally
-  if(t.closest('.pv-bar,.codelab,.viz,.pv-opts,a,button,input,select,textarea,label,iframe,table'))return;
+  if(t.closest('.pv-bar,.codelab,.viz,.pv-opts,a,button,input,select,textarea,label,iframe,table,details'))return;
   if(t.closest('.pv-stage'))next()}
 function onKey(e){if(!P)return;const tag=(e.target.tagName||'').toLowerCase();if(['input','textarea','select'].includes(tag))return;
   const k=e.key;

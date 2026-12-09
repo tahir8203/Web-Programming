@@ -98,7 +98,7 @@ echo $s->hello();
 {title:'PHP frameworks and MVC',
  text:'A **framework** is a ready-made skeleton for big websites, built with classes. Instead of writing login, database and routing code from zero, you fill in your own parts. Popular PHP frameworks: **Laravel**, **CodeIgniter**, **Symfony**. Most follow the **MVC** pattern.',
  table:{head:['MVC part','Job','Example in a student portal'],rows:[['**Model**','talks to the database','`Student` class that loads and saves students'],['**View**','what the user sees (HTML)','`students.blade.php` showing a table'],['**Controller**','receives the request, uses the Model, picks the View','`StudentController@index`']]},
- points:['A **route** connects a URL to a controller, e.g. `/students` → `StudentController`.','Separating M, V and C means a designer can change the View without touching database code.','Frameworks give safety by default: prepared queries, CSRF protection, password hashing.','You need plain PHP + OOP first — that is why we learn classes before any framework.'],
+ points:['A **route** connects a URL to a controller, e.g. `/students` → `StudentController`.','Separating M, V and C means a designer can change the View without touching database code.','Frameworks give safety by default: prepared queries, CSRF protection (stops another website from secretly submitting forms to your site while you are logged in), password hashing.','You need plain PHP + OOP first — that is why we learn classes before any framework.'],
  code:{lang:'php',file:'routes/web.php (Laravel)',
   src:S`<?php
 use App\Models\Student;

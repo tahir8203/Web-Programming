@@ -39,7 +39,7 @@ lessons:[
   lines:[[1,'`<svg>` opens a 300 × 150 drawing area.'],[2,'`<rect>`: a rectangle at x=10, y=10, size 100 × 60, filled tomato red. The `/>` closes it.'],[3,'`<circle>`: centre (`cx`, `cy`) = (200, 60), radius `r` = 40, green.'],[4,'`<line>`: from (10, 110) to (290, 110); `stroke` is the line colour and `stroke-width` its thickness.'],[5,'`<text>`: words at (100, 140) in navy, size 20.'],[6,'Close the SVG.']]},
  table:{head:['','Canvas','SVG'],rows:[['How you draw','JavaScript commands','Tags (like HTML)'],['Zoom','Can look blurry','Always sharp'],['Good for','Games, many moving pixels','Logos, icons, simple charts']]}},
 {title:'Audio and video',
- text:'Before HTML5 we needed Flash to play media. Now `<audio>` and `<video>` do it with built-in controls.',
+ text:'Before HTML5 we needed **Flash** (Adobe Flash Player, a browser plug-in that is now discontinued and blocked) to play media. Now `<audio>` and `<video>` do it with built-in controls.',
  code:{lang:'html',file:'media.html',
   src:R`<h3>Video</h3>
 <video width="280" controls poster="https://picsum.photos/seed/flower/280/160">
@@ -155,6 +155,6 @@ quiz:[
  ['How do you switch a Bootstrap element to dark mode?',['class="dark"','data-bs-theme="dark"','style="dark"','theme="night"'],1,'Bootstrap 5.3 uses the data-bs-theme attribute.'],
  ['In jQuery, what does `$("#msg")` do?',['Creates a variable named msg','Finds the element with id msg','Sends an AJAX request','Prints msg'],1,'It uses a CSS selector to find elements.']
 ],
-lab:{title:'Week 13 lab: Responsive product page with Bootstrap',steps:['Create `products.html` with the viewport meta tag and the Bootstrap CDN link.','Add a dark navbar with your shop name.','Make a grid of 6 product **cards** (`col-12 col-md-6 col-lg-4`), each with a title, text, price badge and a Buy button.','Add a short `<video controls>` or `<audio controls>` advert at the top.','Add a `<canvas>` that draws your shop logo (a rectangle, a circle and the shop name).','Save the visitor’s name with `localStorage` and greet them on the next visit.','Test at phone, tablet and laptop sizes (Ctrl+Shift+M in Chrome).'],note:'Bootstrap and jQuery CDN links need internet. You can also download Bootstrap and link the local file.'}
+lab:{title:'Week 13 lab: Responsive product page with Bootstrap',steps:['Create `products.html` with the viewport meta tag and the Bootstrap CDN link.','Add a dark navbar with your shop name.','Make a grid of 6 product **cards** (`col-12 col-md-6 col-lg-4`), each with a title, text, price badge and a Buy button.','Add a short `<video controls>` or `<audio controls>` advert at the top.','Add a `<canvas>` that draws your shop logo (a rectangle, a circle and the shop name).','Save the visitor’s name with `localStorage` and greet them on the next visit.','Test at phone, tablet and laptop sizes (Ctrl+Shift+M in Chrome).'],note:'Bootstrap and jQuery **CDN** links (content delivery network: fast public servers that host common files) need internet. You can also download Bootstrap and link the local file.'}
 });
 })();

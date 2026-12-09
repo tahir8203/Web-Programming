@@ -16,7 +16,7 @@ intro:'Last week our pages were **static**: the same for everyone. This week the
 goals:['Start Apache in XAMPP and open a PHP file through `http://localhost/…`','Mix PHP code inside an HTML page with `<?php … ?>`','Choose GET or POST correctly and read the data with `$_GET` / `$_POST`','Build forms with dropdowns, radio buttons, checkboxes, a textarea and a hidden field','Use `git init`, `add`, `commit` and `push` to save and share your project'],
 lessons:[
 {title:'XAMPP and localhost',
- text:'PHP code must be run by a **web server**. **XAMPP** is a free package that turns your PC into one: **A**pache (web server), **M**ySQL / MariaDB (database), **P**HP and **P**erl. Your PC is then called **localhost**.',
+ text:'PHP code must be run by a **web server**. **XAMPP** is a free package that turns your PC into one: **A**pache (web server), **M**ySQL / MariaDB (database), **P**HP and **P**erl (another server language; we do not use it in this course). Your PC is then called **localhost**.',
  points:['Open the **XAMPP Control Panel** and click **Start** next to Apache (port 80/443).','Save your files in `C:\\xampp\\htdocs\\` — for example `htdocs\\week2\\hello.php`.','Open them in the browser as `http://localhost/week2/hello.php`.','Apache runs the PHP and sends **pure HTML** back to the browser.'],
  viz:{type:'xampp'},
  code:{lang:'php',file:'hello.php',url:'localhost/week2/hello.php',

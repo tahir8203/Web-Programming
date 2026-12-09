@@ -285,6 +285,9 @@ function quizBlock(items,key,onDone){const box=el('div','quiz');let answered=0,r
   return box}
 
 WP.quizBlock=quizBlock;
+/* "Try it yourself" box; an optional L.answer hides behind a Show answer toggle so students think first */
+function taskHTML(L){return '<b class="h">Try it yourself</b>'+md(L.task)+(L.answer?'<details class="ans"><summary>Show answer</summary><div>'+md(L.answer)+'</div></details>':'')}
+WP.taskHTML=taskHTML;
 /* ---------- pages ---------- */
 const C=()=>window.WP_COURSE;
 const page=()=>$('#page');
@@ -336,7 +339,7 @@ function lessonView(w,i){const d=WP.weeks[w],L=d.lessons[i];const box=el('div','
   (Array.isArray(L.code)?L.code:L.code?[L.code]:[]).forEach(c=>{if(c.title)box.appendChild(el('h3','',esc(c.title)));if(c.text)box.appendChild(el('p','',md(c.text)));box.appendChild(codeLab(c))});
   if(L.mistake){const m=L.mistake;box.appendChild(el('h3','','Common mistake'));const x=el('div','mistake','<div class="w">'+esc(m.wrong)+'</div><div class="r">'+esc(m.right)+'</div><div class="why">💡 '+md(m.why)+'</div>');box.appendChild(x)}
   if(L.tip)box.appendChild(el('div','callout tip','<b class="h">Remember</b>'+md(L.tip)));
-  if(L.task)box.appendChild(el('div','callout task','<b class="h">Try it yourself</b>'+md(L.task)));
+  if(L.task)box.appendChild(el('div','callout task',taskHTML(L)));
   const done=lessonDone(w,i);const f=el('div','lessonfoot');
   f.innerHTML='<span><button class="btn '+(done?'ok':'pri')+'" data-done>'+(done?'✓ Understood':'I understood this lesson ✓')+'</button> <a class="btn" href="#present/'+w+'/0/'+i+'">▶ Present this lesson</a></span><span>'+(i>0?'<a class="btn" href="#week/'+w+'/'+(i-1)+'">‹ Previous</a> ':'')+(i<d.lessons.length-1?'<a class="btn pri" href="#week/'+w+'/'+(i+1)+'">Next lesson ›</a>':'<a class="btn cy" href="#week/'+w+'/quiz">Take the week quiz ›</a>')+'</span>';
   $('[data-done]',f).onclick=e=>{const k=w+':'+i;if(P.done[k]){delete P.done[k]}else{P.done[k]=1;confetti()}save();const b=e.currentTarget;const on=!!P.done[k];b.className='btn '+(on?'ok':'pri');b.textContent=on?'✓ Understood':'I understood this lesson ✓';renderNav();tabsRefresh(w)};

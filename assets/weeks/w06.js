@@ -73,7 +73,8 @@ lessons:[
   html:'<!DOCTYPE html><html><body style="font-family:Arial"><p>marks.html</p>'+marksForm+'</body></html>',
   server:req=>{const m=(req.data.marks||[]).map(Number);if(!m.length)return{html:'<!DOCTYPE html><html><body></body></html>'};const a=m.reduce((x,y)=>x+y,0)/m.length;return{html:'<!DOCTYPE html><html><body style="font-family:Arial"><p>Average: '+r1(a)+'</p><p>Grade: '+grade(a)+'</p></body></html>'}},
   note:'Press **Run**, change the marks and press **Calculate**. The panel shows the page grades.php would send back (PHP runs on the server, e.g. XAMPP).'},
- task:'Make all three marks 90. Which grade do you get? Now try 40, 45, 50.'}
+ task:'Make all three marks 90. Which grade do you get? Now try 40, 45, 50.',
+ answer:'90, 90, 90 → average **90** → grade **A** (90 ≥ 80). 40, 45, 50 → average **45** → grade **F** (45 is below 50).'}
 ],
 quiz:[
  ['Which DOM method accepts any CSS selector like `.btn`?',['getElementById()','document.querySelector()','getElementsByTag()','document.find()'],1,'querySelector takes any CSS selector and returns the first match.'],

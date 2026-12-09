@@ -410,3 +410,7 @@ body.presenting{overflow:hidden}
 .pv-who b{display:block;font-size:17px}.pv-who small{opacity:.75;font-size:13px}
 .pv-title{position:relative}.pv-title .pv-who{position:absolute;top:0;right:0;margin:0}
 @media(max-width:800px){.pv-title .pv-who{position:static;margin-top:18px}}
+
+.ans{margin-top:8px}.ans summary{cursor:pointer;display:inline-block;font-weight:700;font-size:13.5px;color:var(--violet);padding:3px 12px;border:1px solid var(--line);border-radius:99px;list-style:none}
+.ans summary::-webkit-details-marker{display:none}.ans summary::before{content:"💡 "}.ans[open] summary{background:var(--panel2)}
+.ans>div{margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--panel2)}

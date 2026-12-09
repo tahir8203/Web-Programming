@@ -29,7 +29,8 @@ try {
   output:'Grade for 78 marks: B',
   note:'Needs the Week 11 SOAP server running in XAMPP (and the **soap** extension enabled in php.ini). This panel shows the page the client sends to the browser.'},
  mistake:{wrong:'$client = new SoapClient("result.php");',right:'$client = new SoapClient("http://localhost/soap/result.wsdl");',why:'The client needs the **WSDL** address (a full URL), not the PHP file name.'},
- task:'Change 78 to 91 and to 40. What grades come back? (Week 11 rule: 85+ A, 70+ B, 60+ C, 50+ D, else F.)'},
+ task:'Change 78 to 91 and to 40. What grades come back? (Week 11 rule: 85+ A, 70+ B, 60+ C, 50+ D, else F.)',
+ answer:'91 → **A** (85 or more). 40 → **F** (below 50). And 78 → **B** (70 or more).'},
 {title:'JSON vs XML',
  text:'Web services send data as text. **XML** uses tags like HTML. **JSON** (JavaScript Object Notation) uses `{ }` for objects and `[ ]` for lists. JSON is shorter, so most REST APIs use it.',
  table:{head:['Same student in XML','Same student in JSON'],rows:[['`<student><name>Ali</name><semester>7</semester></student>`','`{"name": "Ali", "semester": 7}`']]},
@@ -82,7 +83,7 @@ echo json_encode($student);
 </body>
 </html>`,
   lines:[[1,'The HTML5 doctype: short and simple.'],[2,'`lang="en"` tells browsers and screen readers the page is in English.'],[3,'Start of the head.'],[4,'`charset="UTF-8"` lets the page show every language and symbol.'],[5,'Text on the browser tab.'],[6,'End of the head.'],[7,'Start of the visible body.'],[8,'`<header>`: the top part of the page.'],[9,'The site title.'],[10,'Close the header.'],[11,'`<nav>`: the main navigation links.'],[12,'Two links separated by a bar.'],[13,'Close the nav.'],[14,'`<main>`: the main content of this page.'],[15,'`<section>`: a themed group (latest news).'],[16,'The section heading.'],[17,'`<article>`: one complete news item that could stand alone.'],[18,'The article title.'],[19,'The article text.'],[20,'Close the article.'],[21,'Close the section.'],[22,'Close main.'],[23,'`<footer>`: the bottom of the page.'],[24,'`&copy;` shows ©.'],[25,'Close the footer.'],['26-27','Close body and html.']]},
- mistake:{wrong:'<div class="header"> … <div class="footer">',right:'<header> … <footer>',why:'Both look the same, but the semantic tags **tell the meaning**, which helps SEO and accessibility.'}},
+ mistake:{wrong:'<div class="header"> … <div class="footer">',right:'<header> … <footer>',why:'Both look the same, but the semantic tags **tell the meaning**, which helps **SEO** (search engine optimisation: Google understands and ranks the page better) and **accessibility** (screen readers for blind users can jump straight to the menu or the main content).'}},
 {title:'Viewport meta tag and new input types',
  text:'Phones pretend to be about 980px wide unless we tell them not to. The **viewport meta tag** says “use the real phone width”. HTML5 also added new **input types**: the browser shows the right keyboard or picker and checks the value for free.',
  code:{lang:'html',file:'register.html',
