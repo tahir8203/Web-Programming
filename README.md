@@ -28,18 +28,30 @@ shows an animated "send to server" pipeline and then the output that code produc
 
 Press **▶ Present this week** on a week page (or **▶ Present this lesson** under a lesson) to show it as full-screen slides.
 
+**→ always means “the next small step”**, whatever is on the slide:
+
+| Slide | What → does |
+|---|---|
+| Lesson points | shows the next point |
+| Code | explains the next line; after the last line it runs the code |
+| Animation | the first → starts it; each → moves it one step; once it shows ✓ Finished, → goes on |
+| Interactive tool | goes to the next slide (use the tool with the mouse) |
+| Quiz | shows the answer |
+| Try it yourself | shows the answer |
+
 | Key | What it does |
 |---|---|
-| → · Space · Enter · click | next point, next code line, run the code, next animation step, show quiz answer, next slide |
+| → · Space · Enter · click | next step (see above) |
 | ← · Backspace | go back |
+| P | play / pause (the animation, or the line-by-line explanation) |
+| + / − | speed (0.5× to 2×) |
 | Home / End | first / last slide |
-| P | pause or resume the animation |
-| + / − | animation speed (0.5× to 2×) |
-| A | auto-explain the code lines |
 | F | full screen |
 | Esc | leave the presentation |
 
-Every animation also has its own **⏸ Pause**, **👆 Click mode** (move it one step per click), **Next step** and **Speed** controls, on lesson pages and in Animation Labs. Code examples have a speed menu too.
+Every **animation** has the same bar on lesson pages, in Animation Labs and in slides:
+**▶ Play / ⏸ Pause** (runs it by itself), **⏭ Step** (starts it, or moves it on, one step at a time; a click on the animation does the same) and **Speed**.
+**Interactive** tools (box model, regex tester, Bootstrap grid…) react instantly to their own controls, so they have no player bar.
 
 ## Files
 ```

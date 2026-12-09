@@ -124,7 +124,7 @@ function codeLab(c){
    '<label class="cl-spd" title="Speed of Type &amp; Run and Auto explain">Speed <select data-spd><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>'+
    '<button class="btn sm" data-a="copy">⧉ Copy</button></div>'+
    '<div class="cl-body"><pre class="code" tabindex="0"></pre><div class="out"></div></div>'+
-   (steps.length?'<div class="explain"><button class="btn sm" data-a="prev">‹ Line</button><div class="msg">Press <b>Line ›</b> to explain this code line by line, or <b>⏯ Auto</b> to play the explanation.</div><span class="cnt"></span><button class="btn sm" data-a="auto">⏯ Auto</button><button class="btn sm pri" data-a="next">Line ›</button></div>'+
+   (steps.length?'<div class="explain"><button class="btn sm" data-a="prev">‹ Line</button><div class="msg">Press <b>Line ›</b> to explain this code line by line, or <b>▶ Play lines</b> to play the explanation.</div><span class="cnt"></span><button class="btn sm" data-a="auto">▶ Play lines</button><button class="btn sm pri" data-a="next">Line ›</button></div>'+
    '<details class="linelist" open><summary>📖 Line-by-line explanation ('+steps.length+' steps)</summary><table></table></details>':'');
   const pre=$('.code',wrap), out=$('.out',wrap), msg=$('.msg',wrap), cnt=$('.cnt',wrap);
   const head=el('div','out-head','<span class="dot"></span><span class="lbl"></span>');out.appendChild(head);
@@ -204,7 +204,7 @@ function codeLab(c){
   async function go(i,silent){k=Math.max(-1,Math.min(steps.length-1,i));const lines=$$('.ln',pre);
     pre.classList.toggle('stepping',k>=0);if(cnt)cnt.textContent=k>=0?(k+1)+' / '+steps.length:'';
     $$('.linelist tr',wrap).forEach((tr,j)=>tr.classList.toggle('on',j===k));
-    if(k<0){lines.forEach(x=>x.classList.remove('on'));if(msg)msg.innerHTML='Press <b>Line ›</b> to explain this code line by line, or <b>⏯ Auto</b> to play the explanation.';return}
+    if(k<0){lines.forEach(x=>x.classList.remove('on'));if(msg)msg.innerHTML='Press <b>Line ›</b> to explain this code line by line, or <b>▶ Play lines</b> to play the explanation.';return}
     const s=steps[k];lines.forEach((x,j)=>x.classList.toggle('on',j+1>=s.a&&j+1<=s.b));
     const first=lines[s.a-1];if(first){const top=first.offsetTop-pre.clientHeight/3;pre.scrollTo({top:Math.max(0,top),behavior:'smooth'})}
     msg.classList.remove('anim');void msg.offsetWidth;msg.classList.add('anim');
@@ -216,7 +216,7 @@ function codeLab(c){
       const outs=steps.slice(0,k+1).filter(x=>x.out!=null);clearConsole('(this line prints nothing)');
       const last=s.out!=null?outs.pop():null;outs.forEach(o=>String(o.out).split('\n').forEach(t=>addRow(t)));
       if(last)await typeRows(last.out);else if(!outs.length)clearConsole('(nothing printed yet)')}}
-  function stopAuto(){if(auto){clearTimeout(auto);auto=null;const b=$('[data-a=auto]',wrap);if(b)b.textContent='⏯ Auto'}}
+  function stopAuto(){if(auto){clearTimeout(auto);auto=null;const b=$('[data-a=auto]',wrap);if(b)b.textContent='▶ Play lines'}}
   function toggleAuto(){if(auto)return stopAuto();const b=$('[data-a=auto]',wrap);b.textContent='⏸ Pause';if(k>=steps.length-1)go(-1,true);go(k+1);const tick=()=>{if(k>=steps.length-1)return stopAuto();go(k+1);auto=setTimeout(tick,3400/spd)};auto=setTimeout(tick,3400/spd)}
   wrap.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='run')run();else if(a==='type')typeRun();else if(a==='next'){stopAuto();go(k+1)}else if(a==='prev'){stopAuto();go(k-1)}else if(a==='auto')toggleAuto();
@@ -237,42 +237,66 @@ function codeLab(c){
 WP.codeLab=codeLab;
 
 /* ---------- animated widgets ---------- */
+/* Two kinds of widget:
+   - an ANIMATION (its code uses once()/wait): one control bar everywhere — ▶ Play / ⏸ Pause, ⏭ Step, Speed.
+     ⏭ Step starts it (or moves it on) one step at a time; ▶ Play lets it run by itself.
+   - an INTERACTIVE tool (box model, regex tester…): it reacts at once to its own controls, so it gets no player bar. */
 function vizBox(v){const lab=WP.labs[v.type];const box=el('div','viz');
   if(!lab){box.innerHTML='<div class="viz-b">Unknown animation: '+esc(v.type)+'</div>';return box}
-  box.innerHTML='<div class="viz-h"><span class="tag">Animation</span><span class="vt">'+esc(v.title||lab.title)+'</span><span class="sp"></span>'+
-    '<span class="vctl"><button type="button" class="btn sm" data-c="pause" title="Pause / resume (P)">⏸ Pause</button>'+
-    '<button type="button" class="btn sm" data-c="step" title="Click mode: the animation waits for a click before each step">👆 Click mode</button>'+
-    '<button type="button" class="btn sm pri" data-c="next" title="Next step (→ in presentation)" disabled>Next step ›</button>'+
-    '<label class="spd" title="Animation speed">Speed <select data-c="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></span></div><div class="viz-b"></div>';
-  const c=ctlOf(box);if(v.step)c.setStep(true);if(v.speed)c.setSpeed(v.speed);
+  const player=/\bonce\(/.test(String(lab.fn));box.classList.add(player?'player':'interactive');
+  box.innerHTML='<div class="viz-h"><span class="tag">'+(player?'Animation':'Interactive')+'</span><span class="vt">'+esc(v.title||lab.title)+'</span><span class="sp"></span>'+
+    (player?'<span class="vctl"><button type="button" class="btn sm pri" data-c="play" title="Play / pause (P)">▶ Play</button>'+
+    '<button type="button" class="btn sm" data-c="step" title="One step at a time (→ in presentation)">⏭ Step</button>'+
+    '<span class="vst" aria-live="polite"></span>'+
+    '<label class="spd" title="Animation speed">Speed <select data-c="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></span>'
+    :'<span class="vhint">🖐 Try the controls below — it changes instantly</span>')+'</div><div class="viz-b"></div>';
+  const c=ctlOf(box);c.player=player;if(v.step)c.mode='step';if(v.speed)c.setSpeed(v.speed);
   try{lab.fn($('.viz-b',box),v)}catch(e){console.error(e);$('.viz-b',box).textContent='Animation failed to load: '+e.message}
-  return box}
+  c.ui();return box}
 WP.vizBox=vizBox;
 
-/* ---------- animation controller (one per .viz box): speed, pause, click-to-step ---------- */
+/* ---------- animation controller (one per .viz box) ----------
+   mode 'auto' = waits are timed; mode 'step' = every pause point waits for ⏭ Step (→ / a click on the stage). */
 const CTL=new WeakMap();
 function ctlOf(node){const box=node&&node.closest?node.closest('.viz'):null;if(!box)return FREE;let c=CTL.get(box);if(!c){c=makeCtl(box);CTL.set(box,c)}return c}
-function makeCtl(box){const c={speed:1,paused:false,step:false,busy:0,waiters:[],res:[],box,
-  ui(){const q=s=>box.querySelector('.vctl [data-c='+s+']');if(!q('pause'))return;
-    q('pause').textContent=c.paused?'▶ Resume':'⏸ Pause';q('pause').classList.toggle('cy',c.paused);
-    q('step').classList.toggle('pri',c.step);q('next').disabled=!(c.step?c.waiters.length:false);q('speed').value=String(c.speed);
-    box.classList.toggle('waiting',c.waiters.length>0);box.classList.toggle('stepmode',c.step);box.classList.toggle('running',c.busy>0)},
-  run(d){c.busy=Math.max(0,c.busy+d);c.ui()},
-  setSpeed(x){c.speed=+x||1;box.style.setProperty('--spd',c.speed);c.ui()},
-  pause(v){c.paused=v==null?!c.paused:v;if(!c.paused)c.res.splice(0).forEach(r=>r());c.ui()},
-  setStep(v){c.step=v==null?!c.step:v;if(!c.step)c.waiters.splice(0).forEach(r=>r());c.ui()},
-  next(){const w=c.waiters.shift();if(w){w();c.ui();return true}return false}};
+function makeCtl(box){const c={speed:1,paused:false,mode:'auto',busy:0,runs:0,stepNo:0,player:false,waiters:[],res:[],box,
+  get idle(){return c.busy===0},
+  ui(){const q=s=>box.querySelector('.vctl [data-c='+s+']');const waiting=c.waiters.length>0;
+    box.classList.toggle('waiting',waiting);box.classList.toggle('running',c.busy>0);box.classList.toggle('stepmode',c.mode==='step');
+    if(!q('play'))return;
+    const pb=q('play');pb.textContent=c.idle?(c.runs?'↺ Play again':'▶ Play'):c.paused?'▶ Resume':c.mode==='step'?'▶ Play':'⏸ Pause';
+    pb.classList.toggle('cy',c.paused);q('step').classList.toggle('cy',c.mode==='step'&&!c.idle);q('speed').value=String(c.speed);
+    $('.vst',box).textContent=c.idle?(c.runs?'✓ Finished':''):c.paused?'Paused':waiting?'Step '+c.stepNo+' · press ⏭ Step':c.mode==='step'?'Step '+c.stepNo:'Playing…'},
+  start(){const b=box.querySelector('.viz-b button.pri:not(:disabled)')||box.querySelector('.viz-b button:not(:disabled)');if(b)b.click();c.ui()},
+  run(d){c.busy=Math.max(0,c.busy+d);if(d>0&&c.busy===1){c.stepNo=0;c.paused=false}if(d<0&&c.busy===0){c.runs++;c.waiters.splice(0).forEach(r=>r())}c.ui()},
+  release(){const w=c.waiters.shift();if(w)w();c.ui();return !!w},
+  play(){if(c.paused){c.pause(false);return}
+    if(c.idle){c.mode='auto';c.start();return}
+    if(c.mode==='step'){c.mode='auto';c.waiters.splice(0).forEach(r=>r());c.ui();return}
+    c.pause(true)},
+  step(){if(c.idle){c.mode='step';c.start();return}
+    const wasAuto=c.mode!=='step';c.mode='step';if(c.paused)c.pause(false);if(wasAuto&&!c.waiters.length){c.wake();c.ui();return}c.release()},
+  wake(){(c.intr||[]).slice().forEach(f=>f())},
+  setSpeed(x){c.speed=+x||1;box.style.setProperty('--spd',c.speed);c.wake();c.ui()},
+  pause(v){c.paused=v==null?!c.paused:v;if(c.paused)c.wake();else c.res.splice(0).forEach(r=>r());c.ui()}};
   box.addEventListener('click',e=>{const b=e.target.closest('.vctl [data-c]');
-    if(b){const k=b.dataset.c;if(k==='pause')c.pause();else if(k==='step')c.setStep();else if(k==='next')c.next();return}
-    // in click mode, a click anywhere on the stage (not on a control) moves the animation on
-    if(c.waiters.length&&!e.target.closest('button,input,select,textarea,a,label'))c.next()});
+    if(b){const k=b.dataset.c;if(k==='play')c.play();else if(k==='step')c.step();return}
+    // a click on the stage (not on a control) while it waits = the next step
+    if(c.waiters.length&&!e.target.closest('button,input,select,textarea,a,label'))c.step()});
   box.addEventListener('change',e=>{if(e.target.dataset.c==='speed')c.setSpeed(e.target.value)});
   return c}
-const FREE={speed:1,paused:false,step:false,waiters:[],res:[],run(){},ui(){},next(){return false}};
+const FREE={speed:1,paused:false,mode:'auto',busy:0,runs:0,waiters:[],res:[],idle:true,run(){},ui(){},step(){},play(){},release(){return false}};
 WP.anim={ctlOf,
-  async wait(node,ms){const c=ctlOf(node);
-    if(c.step&&ms>=500){await new Promise(r=>{c.waiters.push(r);c.ui()});return}
-    let left=ms;while(left>0){if(c.paused){await new Promise(r=>c.res.push(r));continue}const t=Math.min(40,left/c.speed);await sleep(t);left-=t*c.speed}}};
+  /* one pause point of an animation: in step mode it waits for ⏭ Step; otherwise it is a timer that honours speed and pause */
+  async wait(node,ms){const c=ctlOf(node);if(ms>=400&&c.stepNo!=null)c.stepNo++;const block=()=>new Promise(r=>{c.waiters.push(r);c.ui()});
+    if(c.mode==='step'&&ms>=400)return block();
+    let left=ms;
+    while(left>0){
+      if(c.paused){await new Promise(r=>c.res.push(r));continue}
+      if(c.mode==='step'&&ms>=400)return block(); // ⏭ pressed while it was playing: stop here
+      const sp=c.speed,t0=performance.now();
+      await new Promise(r=>{const id=setTimeout(done,left/sp);function done(){clearTimeout(id);const i=(c.intr||[]).indexOf(done);if(i>=0)c.intr.splice(i,1);r()}(c.intr=c.intr||[]).push(done)});
+      left-=(performance.now()-t0)*sp}}};
 
 /* ---------- quiz ---------- */
 function quizBlock(items,key,onDone){const box=el('div','quiz');let answered=0,right=0;

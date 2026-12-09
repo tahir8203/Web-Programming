@@ -329,10 +329,12 @@ table.t th{background:var(--panel2);font-size:13px;text-transform:uppercase;lett
 .vctl .btn{padding:3px 9px;font-size:12.5px}
 .vctl .spd{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px}
 .vctl select,.cl-spd select{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:2px 4px;font:inherit;font-size:12.5px}
-.viz.stepmode .viz-b{cursor:pointer}
+.viz.waiting .viz-b{cursor:pointer}
 .viz.waiting{box-shadow:0 0 0 3px rgba(37,99,235,.35),var(--shadow)}
-.viz.waiting .vctl [data-c=next]{animation:pulse 1.4s infinite}
-.viz.stepmode .viz-b::after{content:'👆 Click mode: click the animation or “Next step ›” to move on';display:block;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.viz.waiting .vctl [data-c=step]{animation:pulse 1.4s infinite}
+.vctl .vst{font-size:12.5px;color:var(--muted);min-width:0}.viz.waiting .vctl .vst{color:var(--brand)}
+.viz-h .vhint{font-size:12.5px;color:var(--muted)}
+.viz.interactive .viz-h .tag{background:rgba(16,185,129,.14);color:#059669}
 .cl-spd{font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 
 /* ---------- presentation mode ---------- */

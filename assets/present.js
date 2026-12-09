@@ -23,12 +23,12 @@ function buildSlides(w){const d=WP.weeks[w],cal=window.WP_COURSE.calendar.find(x
       show(b,f){$$('.pv-frags li',b).forEach((li,j)=>li.classList.toggle('on',j<f))}});
     // 2) one slide per animation (click mode on: → moves it step by step)
     (Array.isArray(L.viz)?L.viz:L.viz?[L.viz]:[]).forEach(v=>S.push({lesson:i,label:n+' · animation',viz:1,make(){const b=el('div','pv-viz');b.innerHTML='<div class="pv-kick">'+esc(L.title)+' · animation</div>';
-      const box=WP.vizBox(Object.assign({},v,{step:true,speed:P?P.speed:1}));b.appendChild(box);b.appendChild(el('p','pv-hint','Press the animation’s own ▶ button to start it. Then <b>→</b> / click moves it one step. Turn off <b>👆 Click mode</b> to let it play by itself; change <b>Speed</b> any time.'));return b}}));
+      const box=WP.vizBox(Object.assign({},v,{step:true,speed:P?P.speed:1}));b.appendChild(box);const pl=/\bonce\(/.test(String((WP.labs[v.type]||{}).fn));b.appendChild(el('p','pv-hint',pl?'<b>→</b> next step (the first → starts it) · <b>P</b> play / pause · <b>+ / −</b> speed · when it has finished, <b>→</b> goes to the next slide':'Interactive: use the controls with the mouse · <b>→</b> next slide'));return b}}));
     // 3) one slide per code example: → explains each line, then runs the code
     (Array.isArray(L.code)?L.code:L.code?[L.code]:[]).forEach(c=>S.push({lesson:i,label:n+' · '+(c.file||'code'),code:1,make(){const b=el('div','pv-code');
       b.innerHTML='<div class="pv-kick">'+esc(L.title)+'</div><h2>'+esc(c.title||c.file||'Code')+'</h2>'+(c.text?'<p>'+md(c.text)+'</p>':'');
       const lab=WP.codeLab(c);b.appendChild(lab);b._cl=lab.cl;if(P)lab.cl.setSpeed(P.speed);
-      b.appendChild(el('p','pv-hint','<b>→</b> explains the next line · after the last line, <b>→</b> runs the code · <b>A</b> auto-explains'));return b}}));
+      b.appendChild(el('p','pv-hint','<b>→</b> next line · after the last line, <b>→</b> runs the code · <b>P</b> play / pause the explanation · <b>+ / −</b> speed'));return b}}));
     // 4) mistake / tip / task
     if(L.mistake||L.tip||L.task)S.push({lesson:i,label:n+' · remember',frags:L.task&&L.answer?1:0,show(b,f){const d=$('details.ans',b);if(d)d.open=f>0},make(){const b=el('div','pv-concept');let h='<div class="pv-kick">'+esc(L.title)+'</div><h2>Remember</h2>';
       if(L.mistake)h+='<div class="mistake"><div class="w">'+esc(L.mistake.wrong)+'</div><div class="r">'+esc(L.mistake.right)+'</div><div class="why">💡 '+md(L.mistake.why)+'</div></div>';
@@ -51,7 +51,7 @@ function open(w,start,lessonStart){if(!WP.weeks[w])return false;close(true);
   const root=el('div','present');root.innerHTML='<div class="pv-stage"><div class="pv-slide"></div></div>'+
    '<div class="pv-bar"><button type="button" data-p="exit" title="Exit (Esc)">✕</button><button type="button" data-p="prev" title="Back (←)">‹</button><span class="pv-count"></span><button type="button" class="pri" data-p="next" title="Next (→ / Space / click)">Next ›</button>'+
    '<div class="pv-prog"><i></i></div><span class="pv-lbl"></span>'+
-   '<button type="button" data-p="pause" title="Pause / resume the animation (P)">⏯</button><label title="Speed (+ / −)">Speed <select data-p="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>'+
+   '<button type="button" data-p="pause" title="Play / pause (P)">⏯</button><label title="Speed (+ / −)">Speed <select data-p="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>'+
    '<button type="button" data-p="theme" title="Light / dark slides">◐</button><button type="button" data-p="full" title="Full screen (F)">⛶</button></div>';
   document.body.appendChild(root);document.body.classList.add('presenting');
   P={w,slides,i:-1,frag:0,root,speed:P&&P.speed||1};
@@ -72,13 +72,16 @@ function go(i){if(!P)return;i=Math.max(0,Math.min(P.slides.length-1,i));const s=
 function next(){const s=cur(),b=body();if(!s)return;
   if(s.frags&&P.frag<s.frags){P.frag++;s.show(b,P.frag);return}
   if(b&&b._cl){const c=b._cl;if(c.k<c.count-1){c.next();return}if(!c.ran){c.run();return}}
-  const c=ctl();if(c&&c.next())return;
+  // animation slide: → starts it in step mode, then moves it one step; when it has finished, → goes to the next slide
+  const c=ctl();if(c&&c.player&&(!c.idle||!c.runs)){c.step();return}
   if(b&&b._reveal&&!b._shown){b._reveal(null);return}
   if(P.i<P.slides.length-1)go(P.i+1)}
 function prev(){const s=cur(),b=body();if(!s)return;
   if(s.frags&&P.frag>0){P.frag--;s.show(b,P.frag);return}
   if(b&&b._cl&&b._cl.k>=0){b._cl.prev();return}
   go(P.i-1)}
+/* P / ⏯ = the same everywhere: play or pause what is on the slide (animation, or the line-by-line explanation) */
+function playPause(){const c=ctl();if(c&&c.player){c.play();return}const b=body();if(b&&b._cl&&b._cl.count)b._cl.toggleAuto()}
 function setSpeed(x){P.speed=+x||1;const sel=$('[data-p=speed]',P.root);sel.value=String(P.speed);const c=ctl();if(c)c.setSpeed(P.speed);const b=body();if(b&&b._cl)b._cl.setSpeed(P.speed)}
 const SPEEDS=[0.5,0.75,1,1.5,2];
 function bump(d){const k=SPEEDS.indexOf(P.speed);setSpeed(SPEEDS[Math.max(0,Math.min(SPEEDS.length-1,(k<0?2:k)+d))]);WP.toast('Speed '+P.speed+'×',900)}
@@ -87,7 +90,7 @@ function close(silent){if(!P)return;document.removeEventListener('keydown',onKey
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!silent)location.hash='#week/'+w}
 function onClick(e){const t=e.target;const b=t.closest('[data-p]');
   if(b){const k=b.dataset.p;if(k==='exit')close();else if(k==='next')next();else if(k==='prev')prev();else if(k==='full')full();
-    else if(k==='pause'){const c=ctl();if(c)c.pause();else{const bb=body();if(bb&&bb._cl)bb._cl.toggleAuto()}}
+    else if(k==='pause')playPause();
     else if(k==='theme')P.root.classList.toggle('light');return}
   // a click on plain slide content moves on; clicks on the code lab, animation, quiz or links act normally
   if(t.closest('.pv-bar,.codelab,.viz,.pv-opts,a,button,input,select,textarea,label,iframe,table,details'))return;
@@ -99,8 +102,7 @@ function onKey(e){if(!P)return;const tag=(e.target.tagName||'').toLowerCase();if
   else if(k==='Home'){go(0)}else if(k==='End'){go(P.slides.length-1)}
   else if(k==='Escape'){if(!document.fullscreenElement)close()}
   else if(k==='f'||k==='F'){full()}
-  else if(k==='p'||k==='P'){const c=ctl();if(c){c.pause();WP.toast(c.paused?'Paused':'Playing',800)}}
-  else if(k==='a'||k==='A'){const b=body();if(b&&b._cl)b._cl.toggleAuto()}
+  else if(k==='p'||k==='P'||k==='a'||k==='A'){playPause()}
   else if(k==='+'||k==='='){bump(1)}else if(k==='-'||k==='_'){bump(-1)}}
 
 WP.present={open,close,active:()=>!!P,state:()=>P&&{w:P.w,i:P.i},go:i=>go(i)};
