@@ -24,6 +24,23 @@ line-by-line table, and **✎ Try it** (opens the code in the playground).
 HTML, CSS and JavaScript run for real in the preview. PHP, Python, SQL and Angular need a server, so the panel
 shows an animated "send to server" pipeline and then the output that code produces.
 
+## Presentation mode and animation controls
+
+Press **▶ Present this week** on a week page (or **▶ Present this lesson** under a lesson) to show it as full-screen slides.
+
+| Key | What it does |
+|---|---|
+| → · Space · Enter · click | next point, next code line, run the code, next animation step, show quiz answer, next slide |
+| ← · Backspace | go back |
+| Home / End | first / last slide |
+| P | pause or resume the animation |
+| + / − | animation speed (0.5× to 2×) |
+| A | auto-explain the code lines |
+| F | full screen |
+| Esc | leave the presentation |
+
+Every animation also has its own **⏸ Pause**, **👆 Click mode** (move it one step per click), **Next step** and **Speed** controls, on lesson pages and in Animation Labs. Code examples have a speed menu too.
+
 ## Files
 ```
 index.html               page shell, loads everything below

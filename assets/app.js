@@ -121,6 +121,7 @@ function codeLab(c){
    '<button class="btn sm pri" data-a="run" title="Run the code">▶ Run</button>'+
    '<button class="btn sm cy" data-a="type" title="Watch the code being typed, then run">⌨ Type &amp; Run</button>'+
    (canPg?'<button class="btn sm" data-a="pg" title="Edit this code yourself">✎ Try it</button>':'')+
+   '<label class="cl-spd" title="Speed of Type &amp; Run and Auto explain">Speed <select data-spd><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>'+
    '<button class="btn sm" data-a="copy">⧉ Copy</button></div>'+
    '<div class="cl-body"><pre class="code" tabindex="0"></pre><div class="out"></div></div>'+
    (steps.length?'<div class="explain"><button class="btn sm" data-a="prev">‹ Line</button><div class="msg">Press <b>Line ›</b> to explain this code line by line, or <b>⏯ Auto</b> to play the explanation.</div><span class="cnt"></span><button class="btn sm" data-a="auto">⏯ Auto</button><button class="btn sm pri" data-a="next">Line ›</button></div>'+
@@ -128,6 +129,7 @@ function codeLab(c){
   const pre=$('.code',wrap), out=$('.out',wrap), msg=$('.msg',wrap), cnt=$('.cnt',wrap);
   const head=el('div','out-head','<span class="dot"></span><span class="lbl"></span>');out.appendChild(head);
   const lbl=$('.lbl',head);
+  let spd=1,ran=false;const S=ms=>sleep(ms/spd); // every code-lab animation pause follows the speed setting
   let pipe=null,browser=null,frame=null,addr=null,cons=null,strip=null;
   if(mode==='server'){const p=c.pipe||['📄 '+(c.file||'code'),'⚙ '+(ENGINE[lang]||'Server'),'🌐 Browser'];
     pipe=el('div','pipe','<span class="st">'+p[0]+'</span><span class="ar"></span><span class="st"><span class="gear">'+p[1].slice(0,1)+'</span>'+esc(p[1].slice(1))+'</span><span class="ar"></span><span class="st">'+p[2]+'</span>');out.appendChild(pipe)}
@@ -163,7 +165,7 @@ function codeLab(c){
                .replace(new RegExp('<script[^>]*src=["\']'+q+'["\'][^>]*>\\s*</script>','gi'),()=>'<script>'+f+'<\/script>')});return code}
   function clearConsole(ph){if(!cons)return;logs=0;cons.innerHTML='<span class="ph">'+esc(ph||'Console output appears here…')+'</span>'}
   function addRow(text,k){if(!cons)return;if(!logs)cons.innerHTML='';logs++;const r=el('div','row'+(k&&k!=='log'&&k!=='info'?' '+k:''));r.textContent=text;cons.appendChild(r);cons.scrollTop=cons.scrollHeight;return r}
-  async function typeRows(text){if(!cons)return;const lines=String(text).split('\n');for(const l of lines){const r=addRow('');const step=Math.max(1,Math.ceil(l.length/25));for(let i=0;i<=l.length;i+=step){r.textContent=l.slice(0,i);await sleep(16)}r.textContent=l}}
+  async function typeRows(text){if(!cons)return;const lines=String(text).split('\n');for(const l of lines){const r=addRow('');const step=Math.max(1,Math.ceil(l.length/25));for(let i=0;i<=l.length;i+=step){r.textContent=l.slice(0,i);await S(16)}r.textContent=l}}
   function showAlert(m){if(!browser)return toast('alert: '+m);$$('.fakealert',browser).forEach(x=>x.remove());const a=el('div','fakealert','<small>localhost says</small><div>'+esc(m)+'</div><button>OK</button>');$('button',a).onclick=()=>a.remove();browser.appendChild(a)}
   function showStrip(html){if(strip)strip.remove();strip=el('div','reqstrip',html);browser.after(strip)}
   FRAMES[id]=d=>{
@@ -181,12 +183,12 @@ function codeLab(c){
       if(res.text!=null&&cons){clearConsole();await typeRows(res.text)}}
     else{toast('No server in this preview: with XAMPP, '+act+' would receive this data.',3200)}}
   async function runPipe(){const sts=$$('.st',pipe),ars=$$('.ar',pipe);sts.forEach(s=>s.classList.remove('on'));
-    sts[0].classList.add('on');await sleep(350);ars[0].classList.add('on');await sleep(450);ars[0].classList.remove('on');sts[0].classList.remove('on');
-    sts[1].classList.add('on');await sleep(800);sts[1].classList.remove('on');ars[1].classList.add('on');await sleep(450);ars[1].classList.remove('on');
+    sts[0].classList.add('on');await S(350);ars[0].classList.add('on');await S(450);ars[0].classList.remove('on');sts[0].classList.remove('on');
+    sts[1].classList.add('on');await S(800);sts[1].classList.remove('on');ars[1].classList.add('on');await S(450);ars[1].classList.remove('on');
     sts[2].classList.add('on');setTimeout(()=>sts[2].classList.remove('on'),900)}
   /* --- run --- */
   let running=false;
-  async function run(){if(running)return;running=true;stopAuto();head.classList.add('live');
+  async function run(){if(running)return;running=true;ran=true;stopAuto();head.classList.add('live');
     if(mode==='server'){lbl.textContent='Server output';clearConsole('…');if(frame)setFrame(BLANK('⏳ Waiting for the server…'),false);
       await runPipe();
       if(frame){prevSigs=null;setFrame(c.html||BLANK('Fill the form and submit it.'),false)}
@@ -195,7 +197,7 @@ function codeLab(c){
       prevSigs=null;setFrame(pageFor(src),false)}
     running=false}
   async function typeRun(){if(running)return;stopAuto();go(-1,true);running=true;const total=src.length;const per=Math.max(1,Math.ceil(total/150));
-    for(let i=0;i<=total;i+=per){const part=src.slice(0,i).split('\n');paint(part,part.length-1);pre.scrollTop=pre.scrollHeight;await sleep(14)}
+    for(let i=0;i<=total;i+=per){const part=src.slice(0,i).split('\n');paint(part,part.length-1);pre.scrollTop=pre.scrollHeight;await S(14)}
     paint(L);pre.scrollTop=0;running=false;run()}
   /* --- step through lines --- */
   let k=-1,auto=null;
@@ -214,29 +216,63 @@ function codeLab(c){
       const outs=steps.slice(0,k+1).filter(x=>x.out!=null);clearConsole('(this line prints nothing)');
       const last=s.out!=null?outs.pop():null;outs.forEach(o=>String(o.out).split('\n').forEach(t=>addRow(t)));
       if(last)await typeRows(last.out);else if(!outs.length)clearConsole('(nothing printed yet)')}}
-  function stopAuto(){if(auto){clearInterval(auto);auto=null;const b=$('[data-a=auto]',wrap);if(b)b.textContent='⏯ Auto'}}
-  function toggleAuto(){if(auto)return stopAuto();const b=$('[data-a=auto]',wrap);b.textContent='⏸ Pause';if(k>=steps.length-1)go(-1,true);go(k+1);auto=setInterval(()=>{if(k>=steps.length-1)return stopAuto();go(k+1)},3400)}
+  function stopAuto(){if(auto){clearTimeout(auto);auto=null;const b=$('[data-a=auto]',wrap);if(b)b.textContent='⏯ Auto'}}
+  function toggleAuto(){if(auto)return stopAuto();const b=$('[data-a=auto]',wrap);b.textContent='⏸ Pause';if(k>=steps.length-1)go(-1,true);go(k+1);const tick=()=>{if(k>=steps.length-1)return stopAuto();go(k+1);auto=setTimeout(tick,3400/spd)};auto=setTimeout(tick,3400/spd)}
   wrap.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='run')run();else if(a==='type')typeRun();else if(a==='next'){stopAuto();go(k+1)}else if(a==='prev'){stopAuto();go(k-1)}else if(a==='auto')toggleAuto();
     else if(a==='copy'){navigator.clipboard&&navigator.clipboard.writeText(src).then(()=>toast('Code copied'),()=>toast('Copy failed'))}
     else if(a==='pg'){const pg={html:'',css:'',js:''};if(lang==='html')pg.html=src;else if(lang==='css'){pg.css=src;pg.html=c.html||''}else{pg.js=src;pg.html=c.html||''}
       sessionStorage.setItem('wp-pg',JSON.stringify(pg));location.hash='#playground'}});
+  wrap.addEventListener('change',e=>{if(e.target.matches('[data-spd]'))spd=+e.target.value||1});
   pre.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();stopAuto();go(k+1)}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();stopAuto();go(k-1)}});
   /* --- initial state --- */
   if(mode==='server'){lbl.textContent='Server output';if(frame)setFrame(BLANK('▶ Press <b>&nbsp;Run&nbsp;</b> to send this file to the server'),false);clearConsole('▶ Press Run to send the code to the server and see its output.')}
   else{lbl.textContent=mode==='build'?'Browser output':'Browser + console';clearConsole('(no console output yet)');
     // render lazily when it scrolls into view
     let shown=false;const show=()=>{if(shown)return;shown=true;io.disconnect();setFrame(pageFor(src),false)};const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting))show()});io.observe(wrap);setTimeout(show,1500)}
+  /* control API used by presentation mode */
+  wrap.cl={count:steps.length,get k(){return k},get ran(){return ran},next(){stopAuto();go(k+1)},prev(){stopAuto();go(k-1)},run,toggleAuto,
+    setSpeed(x){spd=+x||1;const sel=$('[data-spd]',wrap);if(sel)sel.value=String(spd)}};
   return wrap}
 WP.codeLab=codeLab;
 
 /* ---------- animated widgets ---------- */
 function vizBox(v){const lab=WP.labs[v.type];const box=el('div','viz');
   if(!lab){box.innerHTML='<div class="viz-b">Unknown animation: '+esc(v.type)+'</div>';return box}
-  box.innerHTML='<div class="viz-h"><span class="tag">Animation</span>'+esc(v.title||lab.title)+'</div><div class="viz-b"></div>';
+  box.innerHTML='<div class="viz-h"><span class="tag">Animation</span><span class="vt">'+esc(v.title||lab.title)+'</span><span class="sp"></span>'+
+    '<span class="vctl"><button type="button" class="btn sm" data-c="pause" title="Pause / resume (P)">⏸ Pause</button>'+
+    '<button type="button" class="btn sm" data-c="step" title="Click mode: the animation waits for a click before each step">👆 Click mode</button>'+
+    '<button type="button" class="btn sm pri" data-c="next" title="Next step (→ in presentation)" disabled>Next step ›</button>'+
+    '<label class="spd" title="Animation speed">Speed <select data-c="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></span></div><div class="viz-b"></div>';
+  const c=ctlOf(box);if(v.step)c.setStep(true);if(v.speed)c.setSpeed(v.speed);
   try{lab.fn($('.viz-b',box),v)}catch(e){console.error(e);$('.viz-b',box).textContent='Animation failed to load: '+e.message}
   return box}
 WP.vizBox=vizBox;
+
+/* ---------- animation controller (one per .viz box): speed, pause, click-to-step ---------- */
+const CTL=new WeakMap();
+function ctlOf(node){const box=node&&node.closest?node.closest('.viz'):null;if(!box)return FREE;let c=CTL.get(box);if(!c){c=makeCtl(box);CTL.set(box,c)}return c}
+function makeCtl(box){const c={speed:1,paused:false,step:false,busy:0,waiters:[],res:[],box,
+  ui(){const q=s=>box.querySelector('.vctl [data-c='+s+']');if(!q('pause'))return;
+    q('pause').textContent=c.paused?'▶ Resume':'⏸ Pause';q('pause').classList.toggle('cy',c.paused);
+    q('step').classList.toggle('pri',c.step);q('next').disabled=!(c.step?c.waiters.length:false);q('speed').value=String(c.speed);
+    box.classList.toggle('waiting',c.waiters.length>0);box.classList.toggle('stepmode',c.step);box.classList.toggle('running',c.busy>0)},
+  run(d){c.busy=Math.max(0,c.busy+d);c.ui()},
+  setSpeed(x){c.speed=+x||1;box.style.setProperty('--spd',c.speed);c.ui()},
+  pause(v){c.paused=v==null?!c.paused:v;if(!c.paused)c.res.splice(0).forEach(r=>r());c.ui()},
+  setStep(v){c.step=v==null?!c.step:v;if(!c.step)c.waiters.splice(0).forEach(r=>r());c.ui()},
+  next(){const w=c.waiters.shift();if(w){w();c.ui();return true}return false}};
+  box.addEventListener('click',e=>{const b=e.target.closest('.vctl [data-c]');
+    if(b){const k=b.dataset.c;if(k==='pause')c.pause();else if(k==='step')c.setStep();else if(k==='next')c.next();return}
+    // in click mode, a click anywhere on the stage (not on a control) moves the animation on
+    if(c.waiters.length&&!e.target.closest('button,input,select,textarea,a,label'))c.next()});
+  box.addEventListener('change',e=>{if(e.target.dataset.c==='speed')c.setSpeed(e.target.value)});
+  return c}
+const FREE={speed:1,paused:false,step:false,waiters:[],res:[],run(){},ui(){},next(){return false}};
+WP.anim={ctlOf,
+  async wait(node,ms){const c=ctlOf(node);
+    if(c.step&&ms>=500){await new Promise(r=>{c.waiters.push(r);c.ui()});return}
+    let left=ms;while(left>0){if(c.paused){await new Promise(r=>c.res.push(r));continue}const t=Math.min(40,left/c.speed);await sleep(t);left-=t*c.speed}}};
 
 /* ---------- quiz ---------- */
 function quizBlock(items,key,onDone){const box=el('div','quiz');let answered=0,right=0;
@@ -248,6 +284,7 @@ function quizBlock(items,key,onDone){const box=el('div','quiz');let answered=0,r
       if(answered===items.length){if(key){P.quiz[key]=[right,items.length];save()}if(right/items.length>=.7)confetti();onDone&&onDone(right)}};o.appendChild(b)});box.appendChild(d)});
   return box}
 
+WP.quizBlock=quizBlock;
 /* ---------- pages ---------- */
 const C=()=>window.WP_COURSE;
 const page=()=>$('#page');
@@ -265,10 +302,11 @@ function home(){const c=C(),st=allStats(),pct=st.total?Math.round(st.done/st.tot
   let h='<section class="hero"><div><span class="pill" style="background:rgba(255,255,255,.12);color:#cfe3ff;border-color:rgba(255,255,255,.2)">'+c.code+' · '+c.program+'</span><h1>'+c.title+'</h1><p>Learn how websites really work — from HTML and CSS to JavaScript, PHP, MySQL, AJAX, Bootstrap, Angular and Python — with small, everyday examples, live output and line-by-line explanations.</p>'+
    '<div class="facts"><span>⏱ '+c.credits+' credit hours</span><span>📅 '+c.duration+'</span><span>🎓 Prerequisite: '+c.prereq+'</span></div>'+
    '<a class="btn cy" href="'+last+'">▶ '+(st.done||P.last?'Continue learning':'Start Week 1')+'</a> <a class="btn" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)" href="#outline">📋 Course outline</a></div>'+
-   '<div class="flow" aria-hidden="true"><div class="node c"><span class="ic">💻</span>Browser<br><small>(client)</small></div><div class="wire"></div><span class="pkt req">GET /index.html</span><span class="pkt res">200 OK · HTML</span><div class="node s"><span class="ic">🖥️</span>Web server<br><small>Apache + PHP</small></div></div></section>';
-  h+='<div class="grid g2" style="margin-top:16px"><div class="card"><h3 style="margin-top:0">Your progress</h3><div class="bar"><i style="width:0" data-w="'+pct+'%"></i></div><p class="muted" style="margin:.6em 0 0">'+st.done+' of '+st.total+' lessons understood ('+pct+'%). Progress is saved in this browser.</p>'+
+   '<div class="hero-side"><figure class="hero-portrait"><div class="pf"><img src="'+c.instructor.photo+'" alt="'+esc(c.instructor.name)+', course instructor" onerror="this.closest(\'figure\').remove()"></div><figcaption><b>'+esc(c.instructor.name)+'</b><span>Instructor · '+esc(c.instructor.lines[0])+'</span></figcaption></figure><div class="flow" aria-hidden="true"><div class="node c"><span class="ic">💻</span>Browser<br><small>(client)</small></div><div class="wire"></div><span class="pkt req">GET /index.html</span><span class="pkt res">200 OK · HTML</span><div class="node s"><span class="ic">🖥️</span>Web server<br><small>Apache + PHP</small></div></div></div></section>';
+  h+='<div style="margin-top:16px"><div class="card"><h3 style="margin-top:0">Your progress</h3><div class="bar"><i style="width:0" data-w="'+pct+'%"></i></div><p class="muted" style="margin:.6em 0 0">'+st.done+' of '+st.total+' lessons understood ('+pct+'%). Progress is saved in this browser.</p>'+
    '<p style="margin:.6em 0 0">How to study each lesson: read → press <b>Line ›</b> to see each line explained → press <b>▶ Run</b> or <b>⌨ Type &amp; Run</b> → change it in <b>✎ Try it</b> → take the week quiz.</p></div>'+
-   '<div class="card instructor"><img src="'+c.instructor.photo+'" alt="Instructor photo" onerror="this.style.display=\'none\'"><div><b style="font-size:17px">'+esc(c.instructor.name)+'</b><div class="muted" style="font-size:13.5px">'+c.instructor.lines.map(esc).join('<br>')+'</div></div></div></div>';
+   '</div>';
+  h+='<section class="prof-card"><div class="prof-ring"><div class="prof-av"><img src="'+c.instructor.photo+'" loading="lazy" alt="Portrait of '+esc(c.instructor.name)+'" onerror="this.remove()"></div></div><span class="prof-kick">Instructor</span><h2>'+esc(c.instructor.name)+'</h2><p class="prof-q">'+esc(c.instructor.lines[0])+'</p><div class="prof-roles">'+c.instructor.lines.slice(1).map(x=>{const k=x.indexOf(',');return '<div><b>'+esc(k>0?x.slice(0,k):x)+'</b><span>'+esc(k>0?x.slice(k+1).trim():'')+'</span></div>'}).join('')+'</div></section>';
   h+='<h2>16 weeks, one step at a time</h2><div class="grid g3">';
   c.calendar.forEach(w=>{const s=weekStats(w.w),d=WP.weeks[w.w];
     if(w.exam){h+='<a class="card weekcard" href="#exam/'+w.w+'"><span class="n">WEEK '+w.w+'</span><h3>📝 '+w.exam+'</h3><p>'+(w.w===9?'Revise Weeks 1–8 and practise with mixed questions.':'Revise the whole course and practise with mixed questions.')+'</p></a>';return}
@@ -300,14 +338,14 @@ function lessonView(w,i){const d=WP.weeks[w],L=d.lessons[i];const box=el('div','
   if(L.tip)box.appendChild(el('div','callout tip','<b class="h">Remember</b>'+md(L.tip)));
   if(L.task)box.appendChild(el('div','callout task','<b class="h">Try it yourself</b>'+md(L.task)));
   const done=lessonDone(w,i);const f=el('div','lessonfoot');
-  f.innerHTML='<button class="btn '+(done?'ok':'pri')+'" data-done>'+(done?'✓ Understood':'I understood this lesson ✓')+'</button><span>'+(i>0?'<a class="btn" href="#week/'+w+'/'+(i-1)+'">‹ Previous</a> ':'')+(i<d.lessons.length-1?'<a class="btn pri" href="#week/'+w+'/'+(i+1)+'">Next lesson ›</a>':'<a class="btn cy" href="#week/'+w+'/quiz">Take the week quiz ›</a>')+'</span>';
+  f.innerHTML='<span><button class="btn '+(done?'ok':'pri')+'" data-done>'+(done?'✓ Understood':'I understood this lesson ✓')+'</button> <a class="btn" href="#present/'+w+'/0/'+i+'">▶ Present this lesson</a></span><span>'+(i>0?'<a class="btn" href="#week/'+w+'/'+(i-1)+'">‹ Previous</a> ':'')+(i<d.lessons.length-1?'<a class="btn pri" href="#week/'+w+'/'+(i+1)+'">Next lesson ›</a>':'<a class="btn cy" href="#week/'+w+'/quiz">Take the week quiz ›</a>')+'</span>';
   $('[data-done]',f).onclick=e=>{const k=w+':'+i;if(P.done[k]){delete P.done[k]}else{P.done[k]=1;confetti()}save();const b=e.currentTarget;const on=!!P.done[k];b.className='btn '+(on?'ok':'pri');b.textContent=on?'✓ Understood':'I understood this lesson ✓';renderNav();tabsRefresh(w)};
   box.appendChild(f);return box}
 function tabsRefresh(w){$$('.lessontabs button[data-i]').forEach(b=>{const i=+b.dataset.i;const dn=$('.d',b);if(dn)dn.textContent=lessonDone(w,i)?'✓':''})}
 
 function week(n,sub){const d=WP.weeks[n],cal=C().calendar.find(x=>x.w==n);
   if(!d){page().innerHTML='<h1>Week '+n+'</h1><p>This week is not available.</p>';return}
-  let h='<div class="crumbs"><a href="#home">Home</a> › Week '+n+'</div><div class="wkhead"><h1>Week '+n+': '+esc(d.title)+'</h1>'+actPill(cal&&cal.act)+'</div>';
+  let h='<div class="crumbs"><a href="#home">Home</a> › Week '+n+'</div><div class="wkhead"><h1>Week '+n+': '+esc(d.title)+'</h1><span>'+actPill(cal&&cal.act)+' <a class="btn pri" href="#present/'+n+'/0" title="Full-screen slides for class">▶ Present this week</a></span></div>';
   if(d.intro)h+='<p class="text">'+md(d.intro)+'</p>';
   h+='<div class="sessions">'+(cal?cal.s.filter(Boolean).map((s,i)=>'<div class="card"><h4>Session '+(i+1)+' (outline)</h4>'+esc(s)+'</div>').join(''):'')+'</div>';
   if(d.goals)h+='<div class="card"><b>By the end of this week you can:</b><ul style="margin:.4em 0 0">'+d.goals.map(g=>'<li>'+md(g)+'</li>').join('')+'</ul></div>';
@@ -348,6 +386,8 @@ function playground(){let pg={html:'<h1>Hello, Web!</h1>\n<p id="msg">Edit me.</
 
 /* ---------- router ---------- */
 function route(){const hsh=location.hash||'#home';const p=hsh.slice(1).split('/');document.body.classList.remove('menu');
+  if(p[0]==='present'&&WP.present&&WP.weeks[p[1]]){const st=WP.present.active()&&WP.present.state();if(st&&st.w===+p[1]){if(st.i!==(+p[2]||0))WP.present.go(+p[2]||0)}else WP.present.open(+p[1],+p[2]||0,p[3]);return}
+  if(WP.present&&WP.present.active())WP.present.close(true);
   Object.keys(FRAMES).forEach(k=>delete FRAMES[k]); // old page's previews are gone
   if(p[0]==='week'&&WP.weeks[p[1]]){P.last=hsh;save();week(+p[1],p[2])}
   else if(p[0]==='exam')exam(+p[1]);
