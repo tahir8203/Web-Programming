@@ -10,7 +10,7 @@ lessons:[
  points:['**Client** = the program that asks for a page: Chrome, Edge, Firefox, or a mobile app.','**Server** = a computer that waits for requests and answers them. Apache (inside XAMPP) is a web server.','The client and server talk using a set of rules called **HTTP**.','One server can answer thousands of clients at the same time.'],
  table:{head:['Term','Simple meaning','Example'],rows:[['Internet','The network (roads)','Cables, Wi-Fi, mobile data'],['WWW','Linked pages on the network (the shops on the roads)','ucp.edu.pk, wikipedia.org'],['Web browser','Client software that shows pages','Chrome, Edge'],['Web server','Software that sends pages','Apache, Nginx, IIS'],['Website','A group of related pages on one domain','Your university site']]},
  viz:{type:'web'},
- tip:'Internet ≠ Web. Email and WhatsApp use the Internet too, but they are not the Web.',
+ tip:'Internet ≠ Web. The Internet is the network; the Web is only **one service** on it. Email and WhatsApp are **other Internet services**: each has its own rules (protocol) instead of HTTP. **Email** uses **SMTP** to send and **POP3/IMAP** to receive. **WhatsApp** uses its own messaging protocol between the app and WhatsApp’s servers. File transfer (**FTP**) and online games are more examples. (Opening Gmail in Chrome *is* the Web: that is a web page that shows your email.)',
  task:'In the animation, try **missing.html**. Which status number does the server send back?'},
 {title:'Three-tier architecture',
  text:'Big web applications are split into three layers called **tiers**. Each tier has one job, so we can change one without breaking the others.',
