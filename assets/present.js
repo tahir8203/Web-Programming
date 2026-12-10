@@ -8,6 +8,7 @@ const {$,$$,esc,el,md}=WP.util;
 let P=null; // current presentation state
 
 const who=()=>{const I=window.WP_COURSE.instructor;return '<div class="pv-who"><img src="'+I.photo+'" alt="Photo of '+esc(I.name)+'" onerror="this.remove()"><div><b>'+esc(I.name)+'</b><small>Instructor · '+esc(I.lines[0])+'</small></div></div>'};
+const tableHTML=t=>'<div class="card" style="padding:0;overflow:auto"><table class="t"><tr>'+t.head.map(x=>'<th>'+md(x)+'</th>').join('')+'</tr>'+t.rows.map(r=>'<tr>'+r.map(x=>'<td>'+md(x)+'</td>').join('')+'</tr>').join('')+'</table></div>';
 function buildSlides(w){const d=WP.weeks[w],cal=window.WP_COURSE.calendar.find(x=>x.w==w)||{s:[]},S=[];
   S.push({lesson:-1,label:'Week '+w,make(){return el('div','pv-title','<div class="pv-kick">Week '+w+' · '+esc(window.WP_COURSE.code)+' Web Programming</div><h1>'+esc(d.title)+'</h1>'+
     (d.intro?'<p class="pv-lead">'+md(d.intro)+'</p>':'')+
@@ -16,11 +17,14 @@ function buildSlides(w){const d=WP.weeks[w],cal=window.WP_COURSE.calendar.find(x
     '<div class="pv-lessons">'+d.lessons.map((l,i)=>'<span>'+(i+1)+'. '+esc(l.title)+'</span>').join('')+'</div>'+who())}});
   d.lessons.forEach((L,i)=>{const n=(i+1)+'. '+L.title;
     // 1) concept slide: points appear one per click
-    const pts=L.points||[];
+    const pts=L.points||[];const bigTable=!!L.table&&pts.length>5;
     S.push({lesson:i,label:n,frags:pts.length,make(){const b=el('div','pv-concept');b.innerHTML='<div class="pv-kick">Lesson '+(i+1)+' of '+d.lessons.length+'</div><h2>'+esc(L.title)+'</h2>'+(L.text?'<p class="pv-lead">'+md(L.text)+'</p>':'')+
       (pts.length?'<ul class="points pv-frags">'+pts.map(p=>'<li>'+md(p)+'</li>').join('')+'</ul>':'')+
-      (L.table?'<div class="card" style="padding:0;overflow:auto"><table class="t"><tr>'+L.table.head.map(x=>'<th>'+md(x)+'</th>').join('')+'</tr>'+L.table.rows.map(r=>'<tr>'+r.map(x=>'<td>'+md(x)+'</td>').join('')+'</tr>').join('')+'</table></div>':'');return b},
-      show(b,f){$$('.pv-frags li',b).forEach((li,j)=>li.classList.toggle('on',j<f))}});
+      (L.table&&!bigTable?tableHTML(L.table):'');return b},
+      // reveal points one by one; keep the newest one on screen
+      show(b,f){const li=$$('.pv-frags li',b);li.forEach((x,j)=>x.classList.toggle('on',j<f));if(f>0&&li[f-1])li[f-1].scrollIntoView({block:'nearest',behavior:'smooth'})}});
+    // a long list of points + a table do not fit on one screen: give the table its own slide
+    if(bigTable)S.push({lesson:i,label:n+' · table',make(){const b=el('div','pv-concept');b.innerHTML='<div class="pv-kick">'+esc(L.title)+'</div><h2>'+esc(L.tableTitle||'At a glance')+'</h2>'+tableHTML(L.table);return b}});
     // 2) one slide per animation (click mode on: → moves it step by step)
     (Array.isArray(L.viz)?L.viz:L.viz?[L.viz]:[]).forEach(v=>S.push({lesson:i,label:n+' · animation',viz:1,make(){const b=el('div','pv-viz');b.innerHTML='<div class="pv-kick">'+esc(L.title)+' · animation</div>';
       const box=WP.vizBox(Object.assign({},v,{step:true,speed:P?P.speed:1}));b.appendChild(box);const pl=/\bonce\(/.test(String((WP.labs[v.type]||{}).fn));b.appendChild(el('p','pv-hint',pl?'<b>→</b> next step (the first → starts it) · <b>P</b> play / pause · <b>+ / −</b> speed · when it has finished, <b>→</b> goes to the next slide':'Interactive: use the controls with the mouse · <b>→</b> next slide'));return b}}));

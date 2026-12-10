@@ -358,7 +358,7 @@ function lessonView(w,i){const d=WP.weeks[w],L=d.lessons[i];const box=el('div','
   box.appendChild(el('h2','',esc(L.title))).style.marginTop='4px';
   if(L.text)box.appendChild(el('p','text',md(L.text)));
   if(L.points){const u=el('ul','points');L.points.forEach((p,j)=>{const li=el('li','',md(p));li.style.animationDelay=j*.08+'s';u.appendChild(li)});box.appendChild(u)}
-  if(L.table){const t=el('div','card');t.style.padding='0';t.style.overflow='auto';t.innerHTML='<table class="t"><tr>'+L.table.head.map(x=>'<th>'+md(x)+'</th>').join('')+'</tr>'+L.table.rows.map(r=>'<tr>'+r.map(x=>'<td>'+md(x)+'</td>').join('')+'</tr>').join('')+'</table>';box.appendChild(t)}
+  if(L.table){if(L.tableTitle)box.appendChild(el('h3','',esc(L.tableTitle)));const t=el('div','card');t.style.padding='0';t.style.overflow='auto';t.innerHTML='<table class="t"><tr>'+L.table.head.map(x=>'<th>'+md(x)+'</th>').join('')+'</tr>'+L.table.rows.map(r=>'<tr>'+r.map(x=>'<td>'+md(x)+'</td>').join('')+'</tr>').join('')+'</table>';box.appendChild(t)}
   (Array.isArray(L.viz)?L.viz:L.viz?[L.viz]:[]).forEach(v=>box.appendChild(vizBox(v)));
   (Array.isArray(L.code)?L.code:L.code?[L.code]:[]).forEach(c=>{if(c.title)box.appendChild(el('h3','',esc(c.title)));if(c.text)box.appendChild(el('p','',md(c.text)));box.appendChild(codeLab(c))});
   if(L.mistake){const m=L.mistake;box.appendChild(el('h3','','Common mistake'));const x=el('div','mistake','<div class="w">'+esc(m.wrong)+'</div><div class="r">'+esc(m.right)+'</div><div class="why">💡 '+md(m.why)+'</div>');box.appendChild(x)}

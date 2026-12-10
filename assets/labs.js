@@ -91,6 +91,50 @@ WP.lab('xampp',{title:'XAMPP: start the server, open localhost',icon:'🧰',week
     else if(/\.html?$/.test(path)){pg.innerHTML='<h3 style="margin:0">Static page</h3><small>HTML files are sent as they are.</small>';say('An .html file is sent without running PHP.')}
     else{pg.innerHTML='<b>Index of /'+esc(path)+'</b><br>📁 hello.php<br>📁 project/';say('A folder: Apache lists its files (or opens index.php if it exists).')}})});
 
+/* 5b. First PHP page, from start to finish (for a brand-new student) */
+WP.lab('firstphp',{title:'Your first PHP page, click by click',icon:'🚀',week:2,desc:'Watch every step a new student does: start Apache, test localhost, make a folder in htdocs, write hello.php in VS Code, save, and open it in the browser.'},(root)=>{
+  const apps=[['cp','🧰','XAMPP Control Panel'],['ex','📁','File Explorer'],['vs','📝','VS Code'],['br','🌐','Browser']];
+  const bar=el('div','fp-bar');apps.forEach(a=>bar.appendChild(el('span','fp-app','<i>'+a[1]+'</i>'+a[2])));
+  const win=el('div','fp-win');const st=el('div','vz-stage fp');st.append(bar,win);root.appendChild(st);
+  const r=row(root);const go=btn('▶ Show me step by step','pri');r.appendChild(go);
+  const say=cap(root);say('Press **Show me step by step** (or **⏭ Step**) to see Steps 3–10 of the lesson, in order. (Steps 1–2, download and install, are done once.)');
+  const show=(k,title,html)=>{$$('.fp-app',bar).forEach((s,i)=>s.classList.toggle('on',apps[i][0]===k));win.innerHTML='<div class="fp-title">'+title+'</div><div class="fp-body">'+html+'</div>';return $('.fp-body',win)};
+  const type=async(node,text,ms)=>{for(const ch of text){node.textContent+=ch;await wait(root,ms||45)}};
+  const CODE='<?php\n  echo "Hello, World!";\n?>';
+  const cpHTML=on=>'<table class="tablev"><tr><th>Module</th><th>Port(s)</th><th>Actions</th></tr><tr class="'+(on?'fp-run':'')+'"><td>Apache</td><td>'+(on?'80, 443':'')+'</td><td><span class="fp-btn'+(on?'':' fp-hot')+'">'+(on?'Stop':'Start')+'</span></td></tr><tr><td>MySQL</td><td></td><td><span class="fp-btn">Start</span></td></tr></table><div class="fp-log">'+(on?'[Apache] Status change detected: <b>running</b>':'Ready. Click <b>Start</b> next to Apache.')+'</div>';
+  const vs=(files,code,dirty,status)=>'<div class="fp-vs"><div class="fp-side"><b>EXPLORER</b><div>📂 WEEK2</div>'+files.map(f=>'<div class="fp-f'+(f.on?' on':'')+'">🐘 '+f.n+'</div>').join('')+'</div><div class="fp-ed"><div class="fp-tab">'+(files.length?'hello.php'+(dirty?' <b class="fp-dot">●</b>':' ✕'):'Welcome')+'</div><pre class="fp-code mono"></pre><div class="fp-st">'+(status||'')+'</div></div></div>';
+  const brHTML=url=>'<div class="fp-url mono">🔒 <span class="fp-u">'+url+'</span></div><div class="minipage fp-page">…</div>';
+  go.onclick=()=>once(root,async()=>{
+    // 1. control panel
+    let b=show('cp','XAMPP Control Panel v3.3.0',cpHTML(0));
+    say('**Step 3 — Start Apache.** Open **XAMPP Control Panel** (Start menu → type **XAMPP**). Click **Start** next to **Apache**.');await wait(root,1600);
+    b=show('cp','XAMPP Control Panel v3.3.0',cpHTML(1));say('Apache turns **green** and shows ports **80, 443**. Your PC is now a web server called **localhost**. (Click Start next to MySQL too, only when you need a database.)');await wait(root,1800);
+    // 2. browser test
+    b=show('br','Browser',brHTML(''));const u=$('.fp-u',b),pg=$('.fp-page',b);
+    say('**Step 4 — Test the server.** Open Chrome or Edge and type **localhost** in the address bar, then press Enter.');await type(u,'localhost');await wait(root,900);
+    pg.innerHTML='<h3 style="margin:0;color:#fb7a24">Welcome to XAMPP</h3><small>for Windows 8.2.12</small>';say('You see the **XAMPP dashboard**. Apache is working. If you see “This site can’t be reached”, Apache is not started.');await wait(root,1800);
+    // 3. explorer
+    b=show('ex','File Explorer','<div class="fp-path mono">This PC › Local Disk (C:) › xampp › <b>htdocs</b></div><div class="fp-list"><div>📁 dashboard</div><div>📁 img</div><div>📁 webalizer</div><div>📄 index.php</div></div>');
+    say('**Step 5 — Make your folder.** First find the web folder: Open **File Explorer** → **C:** → **xampp** → **htdocs**. Only files inside **htdocs** can be opened with localhost.');await wait(root,1800);
+    $('.fp-list',b).insertAdjacentHTML('beforeend','<div class="fp-new">📁 <span class="fp-n"></span></div>');say('Right-click → **New → Folder** and name it **week2** (small letters, no spaces).');await type($('.fp-n',b),'week2',90);await wait(root,1400);
+    // 4. VS Code
+    b=show('vs','Visual Studio Code',vs([],'',0,''));say('**Step 6 — Open it in VS Code.** **File → Open Folder…** → choose **C:\\xampp\\htdocs\\week2** → **Select Folder**. Click **Yes, I trust the authors** if asked.');await wait(root,1900);
+    b=show('vs','Visual Studio Code',vs([{n:'hello.php',on:1}],'',1,'New file'));say('**Step 7 — Write your first file.** Click the **New File** icon next to WEEK2 and type **hello.php**. The name must end in **.php**.');await wait(root,1800);
+    say('**Step 7 (continued) — type the code.** Type exactly what you see. The dot **●** on the tab means “not saved yet”.');await type($('.fp-code',b),CODE,55);await wait(root,1200);
+    b=show('vs','Visual Studio Code',vs([{n:'hello.php',on:1}],'',0,'✓ Saved: C:\\xampp\\htdocs\\week2\\hello.php'));$('.fp-code',b).textContent=CODE;
+    say('**Step 7 (continued) — save.** Press **Ctrl + S**. The dot disappears: the file is now in htdocs\\week2.');await wait(root,1800);
+    // 5. browser
+    b=show('br','Browser',brHTML(''));const u2=$('.fp-u',b),pg2=$('.fp-page',b);
+    say('**Step 8 — Run it.** In the browser type **localhost/week2/hello.php** and press Enter. (Never double-click the file: that skips Apache.)');await type(u2,'localhost/week2/hello.php',50);await wait(root,900);
+    pg2.innerHTML='⏳ Apache gives hello.php to PHP…';say('Apache finds **htdocs\\week2\\hello.php**, gives it to **PHP**, and PHP runs the `echo`…');await wait(root,1200);
+    pg2.innerHTML='<p style="margin:0;font-size:18px">Hello, World!</p>';say('🎉 **Hello, World!** PHP ran on the server and sent back plain HTML. Right-click → View page source: there is no PHP in it.');await wait(root,1900);
+    // 6. edit → save → refresh
+    b=show('vs','Visual Studio Code',vs([{n:'hello.php',on:1}],'',1,''));const cd=$('.fp-code',b);cd.textContent='<?php\n  echo "Hello, ';
+    say('**Step 9 — Change, save, refresh.** Change **World** to your name…');await type(cd,'Ali!";\n?>',80);await wait(root,1100);
+    b=show('vs','Visual Studio Code',vs([{n:'hello.php',on:1}],'',0,'✓ Saved'));$('.fp-code',b).textContent='<?php\n  echo "Hello, Ali!";\n?>';say('…press **Ctrl + S** to save…');await wait(root,1300);
+    b=show('br','Browser',brHTML('localhost/week2/hello.php'));$('.fp-page',b).innerHTML='<p style="margin:0;font-size:18px">Hello, Ali!</p>';
+    say('…and press **F5** in the browser. **Write → Save → Refresh** is the loop you will use all semester. **Step 10:** when you finish, click **Stop** in the Control Panel.');await wait(root,600)})});
+
 /* 6. GET vs POST */
 WP.lab('getpost',{title:'GET vs POST: where does the form data go?',icon:'📮',week:2,desc:'Submit the same form with GET and with POST and compare the URL and the request body.'},(root)=>{
   const r=row(root);const nm=el('input','vz-in');nm.value='Ali';nm.placeholder='name';const pw=el('input','vz-in');pw.value='secret123';pw.type='password';r.append('Name',nm,'Password',pw);
