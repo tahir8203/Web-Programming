@@ -88,7 +88,7 @@ function helper(id){return '<script>(function(){var ID="'+id+'";function S(t,d){
  'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href");if(h.charAt(0)==="#")return;e.preventDefault();S("nav",h)});'+
  '})();<\/script>'}
 function withHelper(id,html){const m=/^\s*<!DOCTYPE[^>]*>/i.exec(html);return m?m[0]+helper(id)+html.slice(m[0].length):helper(id)+html}
-const BLANK=msg=>'<body style="font-family:Segoe UI,Arial;color:#94a3b8;display:grid;place-items:center;height:90vh;margin:0;text-align:center;font-size:14px">'+msg+'</body>';
+const BLANK=msg=>'<body style="font-family:Segoe UI,Arial;color:#94a3b8;display:grid;place-items:center;height:90vh;margin:0;text-align:center;font-size:14px"><div>'+msg+'</div></body>';
 
 /* ---------- code lab ---------- */
 const DEF_NOTE={
@@ -124,7 +124,7 @@ function codeLab(c){
    '<label class="cl-spd" title="Speed of Type &amp; Run and Auto explain">Speed <select data-spd><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>'+
    '<button class="btn sm" data-a="copy">⧉ Copy</button></div>'+
    '<div class="cl-body"><pre class="code" tabindex="0"></pre><div class="out"></div></div>'+
-   (steps.length?'<div class="explain"><button class="btn sm" data-a="prev">‹ Line</button><div class="msg">Press <b>Line ›</b> to explain this code line by line, or <b>▶ Play lines</b> to play the explanation.</div><span class="cnt"></span><button class="btn sm" data-a="auto">▶ Play lines</button><button class="btn sm pri" data-a="next">Line ›</button></div>'+
+   (steps.length?'<div class="cl-prog"><i></i></div><div class="explain"><button class="btn sm" data-a="prev" title="Previous line (←)">‹ Back</button><div class="msg"></div><span class="cnt"></span><button class="btn sm" data-a="auto" title="Explain every line automatically">▶ Play all</button><button class="btn sm pri" data-a="next" title="Explain the next line (→)">Next line ›</button></div>'+
    '<details class="linelist" open><summary>📖 Line-by-line explanation ('+steps.length+' steps)</summary><table></table></details>':'');
   const pre=$('.code',wrap), out=$('.out',wrap), msg=$('.msg',wrap), cnt=$('.cnt',wrap);
   const head=el('div','out-head','<span class="dot"></span><span class="lbl"></span>');out.appendChild(head);
@@ -200,15 +200,17 @@ function codeLab(c){
     for(let i=0;i<=total;i+=per){const part=src.slice(0,i).split('\n');paint(part,part.length-1);pre.scrollTop=pre.scrollHeight;await S(14)}
     paint(L);pre.scrollTop=0;running=false;run()}
   /* --- step through lines --- */
+  const START_MSG='👉 Press <b>Next line ›</b> to read this code <b>one line at a time</b>. <span class="tipw">💡 Click any word in the code to see what it means.</span>';
   let k=-1,auto=null;
   async function go(i,silent){k=Math.max(-1,Math.min(steps.length-1,i));const lines=$$('.ln',pre);
-    pre.classList.toggle('stepping',k>=0);if(cnt)cnt.textContent=k>=0?(k+1)+' / '+steps.length:'';
+    pre.classList.toggle('stepping',k>=0);if(cnt)cnt.textContent=k>=0?'Step '+(k+1)+' of '+steps.length:steps.length+' steps';
     $$('.linelist tr',wrap).forEach((tr,j)=>tr.classList.toggle('on',j===k));
-    if(k<0){lines.forEach(x=>x.classList.remove('on'));if(msg)msg.innerHTML='Press <b>Line ›</b> to explain this code line by line, or <b>▶ Play lines</b> to play the explanation.';return}
+    const pb=$('.cl-prog i',wrap);if(pb)pb.style.width=((k+1)/steps.length*100)+'%';
+    if(k<0){lines.forEach(x=>x.classList.remove('on'));if(msg)msg.innerHTML=START_MSG;return}
     const s=steps[k];lines.forEach((x,j)=>x.classList.toggle('on',j+1>=s.a&&j+1<=s.b));
     const first=lines[s.a-1];if(first){const top=first.offsetTop-pre.clientHeight/3;pre.scrollTo({top:Math.max(0,top),behavior:'smooth'})}
     msg.classList.remove('anim');void msg.offsetWidth;msg.classList.add('anim');
-    msg.innerHTML='<span class="lnb">'+(s.a===s.b?'Line '+s.a:'Lines '+s.label)+'</span>'+md(s.text);
+    msg.innerHTML='<span class="lnb">'+(s.a===s.b?'Line '+s.a:'Lines '+s.label)+'</span>'+md(s.text)+(k===steps.length-1&&!ran?'<span class="fin">✓ That was the last line. Now press <b>▶ Run</b> to see the result.</span>':'');
     if(silent)return;
     if(partial){lbl.textContent='Output up to line '+s.b;head.classList.add('live');setFrame(pageFor(L.slice(0,s.b).join('\n')),true)}
     else if(mode==='build'&&frame&&!frame.srcdoc){setFrame(pageFor(src),false)}
@@ -216,7 +218,7 @@ function codeLab(c){
       const outs=steps.slice(0,k+1).filter(x=>x.out!=null);clearConsole('(this line prints nothing)');
       const last=s.out!=null?outs.pop():null;outs.forEach(o=>String(o.out).split('\n').forEach(t=>addRow(t)));
       if(last)await typeRows(last.out);else if(!outs.length)clearConsole('(nothing printed yet)')}}
-  function stopAuto(){if(auto){clearTimeout(auto);auto=null;const b=$('[data-a=auto]',wrap);if(b)b.textContent='▶ Play lines'}}
+  function stopAuto(){if(auto){clearTimeout(auto);auto=null;const b=$('[data-a=auto]',wrap);if(b)b.textContent='▶ Play all'}}
   function toggleAuto(){if(auto)return stopAuto();const b=$('[data-a=auto]',wrap);b.textContent='⏸ Pause';if(k>=steps.length-1)go(-1,true);go(k+1);const tick=()=>{if(k>=steps.length-1)return stopAuto();go(k+1);auto=setTimeout(tick,3400/spd)};auto=setTimeout(tick,3400/spd)}
   wrap.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='run')run();else if(a==='type')typeRun();else if(a==='next'){stopAuto();go(k+1)}else if(a==='prev'){stopAuto();go(k-1)}else if(a==='auto')toggleAuto();
@@ -225,16 +227,32 @@ function codeLab(c){
       sessionStorage.setItem('wp-pg',JSON.stringify(pg));location.hash='#playground'}});
   wrap.addEventListener('change',e=>{if(e.target.matches('[data-spd]'))spd=+e.target.value||1});
   pre.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();stopAuto();go(k+1)}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();stopAuto();go(k-1)}});
+  /* --- word help: click a word in the code to see what it means --- */
+  let tipEl=null;const hideTip=()=>{if(tipEl){tipEl.remove();tipEl=null}};
+  pre.addEventListener('click',e=>{hideTip();const ln=e.target.closest('.ln');if(!ln||!WP.wordHelp)return;
+    let node,off;if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(e.clientX,e.clientY);if(r){node=r.startContainer;off=r.startOffset}}
+    else if(document.caretPositionFromPoint){const r=document.caretPositionFromPoint(e.clientX,e.clientY);if(r){node=r.offsetNode;off=r.offset}}
+    if(!node||node.nodeType!==3||!ln.contains(node))return;
+    let col=off;const tw=document.createTreeWalker(ln,NodeFilter.SHOW_TEXT);let t;while((t=tw.nextNode())&&t!==node)col+=t.nodeValue.length;
+    const n=+ln.dataset.n,line=L[n-1]||'';const sub=lang==='html'?subLang(n):lang;const h=WP.wordHelp(line,col,sub);if(!h)return;
+    tipEl=el('div','wordtip','<b>'+esc(h.word)+'</b>'+md(h.text));wrap.appendChild(tipEl);
+    const wr=wrap.getBoundingClientRect();tipEl.style.left=Math.max(8,Math.min(wr.width-tipEl.offsetWidth-8,e.clientX-wr.left-20))+'px';tipEl.style.top=(e.clientY-wr.top+16)+'px'});
+  document.addEventListener('click',e=>{if(tipEl&&!pre.contains(e.target))hideTip()});
+  // inside an HTML file, lines between <style> / <script> tags are CSS / JS
+  function subLang(n){let m='html';for(let i=0;i<n-1;i++){const l=L[i];if(/<style\b/i.test(l)&&!/<\/style>/i.test(l))m='css';else if(/<script\b/i.test(l)&&!/<\/script>/i.test(l)&&!/\bsrc=/.test(l))m='js';else if(/<\/(style|script)>/i.test(l))m='html'}return m}
+  if(msg)msg.innerHTML=START_MSG;if(cnt)cnt.textContent=steps.length+' steps';
   /* --- initial state --- */
   if(mode==='server'){lbl.textContent='Server output';if(frame)setFrame(BLANK('▶ Press <b>&nbsp;Run&nbsp;</b> to send this file to the server'),false);clearConsole('▶ Press Run to send the code to the server and see its output.')}
   else{lbl.textContent=mode==='build'?'Browser output':'Browser + console';clearConsole('(no console output yet)');
     // render lazily when it scrolls into view
     let shown=false;const show=()=>{if(shown)return;shown=true;io.disconnect();setFrame(pageFor(src),false)};const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting))show()});io.observe(wrap);setTimeout(show,1500)}
   /* control API used by presentation mode */
-  wrap.cl={count:steps.length,get k(){return k},get ran(){return ran},next(){stopAuto();go(k+1)},prev(){stopAuto();go(k-1)},run,toggleAuto,
+  wrap.cl={count:steps.length,get k(){return k},get ran(){return ran},get playing(){return !!auto},next(){stopAuto();go(k+1)},prev(){stopAuto();go(k-1)},run,toggleAuto,
     setSpeed(x){spd=+x||1;const sel=$('[data-spd]',wrap);if(sel)sel.value=String(spd)}};
   return wrap}
 WP.codeLab=codeLab;
+/* everyday-language summary of a lesson: from the lesson itself (simple:'…') or from assets/simple.js */
+WP.simpleOf=(w,i)=>{const L=WP.weeks[w]&&WP.weeks[w].lessons[i];return L?(L.simple||((WP.SIMPLE||{})[w]||[])[i]||''):''};
 
 /* ---------- animated widgets ---------- */
 /* Two kinds of widget:
@@ -267,7 +285,7 @@ function makeCtl(box){const c={speed:1,paused:false,mode:'auto',busy:0,runs:0,st
     const pb=q('play');pb.textContent=c.idle?(c.runs?'↺ Play again':'▶ Play'):c.paused?'▶ Resume':c.mode==='step'?'▶ Play':'⏸ Pause';
     pb.classList.toggle('cy',c.paused);q('step').classList.toggle('cy',c.mode==='step'&&!c.idle);q('speed').value=String(c.speed);
     $('.vst',box).textContent=c.idle?(c.runs?'✓ Finished':''):c.paused?'Paused':waiting?'Step '+c.stepNo+' · press ⏭ Step':c.mode==='step'?'Step '+c.stepNo:'Playing…'},
-  start(){const b=box.querySelector('.viz-b button.pri:not(:disabled)')||box.querySelector('.viz-b button:not(:disabled)');if(b)b.click();c.ui()},
+  start(){if(c.story){c.story();c.ui();return}const b=box.querySelector('.viz-b button.pri:not(:disabled)')||box.querySelector('.viz-b button:not(:disabled)');if(b)b.click();c.ui()},
   run(d){c.busy=Math.max(0,c.busy+d);if(d>0&&c.busy===1){c.stepNo=0;c.paused=false}if(d<0&&c.busy===0){c.runs++;c.waiters.splice(0).forEach(r=>r())}c.ui()},
   release(){const w=c.waiters.shift();if(w)w();c.ui();return !!w},
   play(){if(c.paused){c.pause(false);return}
@@ -356,6 +374,7 @@ function outline(){const c=C();let h='<div class="crumbs"><a href="#home">Home</
 function lessonView(w,i){const d=WP.weeks[w],L=d.lessons[i];const box=el('div','lesson');
   box.appendChild(el('div','lnum','LESSON '+(i+1)+' OF '+d.lessons.length));
   box.appendChild(el('h2','',esc(L.title))).style.marginTop='4px';
+  const sw=WP.simpleOf(w,i);if(sw)box.appendChild(el('div','simple','<b class="h">💡 In simple words</b>'+md(sw)));
   if(L.text)box.appendChild(el('p','text',md(L.text)));
   if(L.points){const u=el('ul','points');L.points.forEach((p,j)=>{const li=el('li','',md(p));li.style.animationDelay=j*.08+'s';u.appendChild(li)});box.appendChild(u)}
   if(L.table){if(L.tableTitle)box.appendChild(el('h3','',esc(L.tableTitle)));const t=el('div','card');t.style.padding='0';t.style.overflow='auto';t.innerHTML='<table class="t"><tr>'+L.table.head.map(x=>'<th>'+md(x)+'</th>').join('')+'</tr>'+L.table.rows.map(r=>'<tr>'+r.map(x=>'<td>'+md(x)+'</td>').join('')+'</tr>').join('')+'</table>';box.appendChild(t)}

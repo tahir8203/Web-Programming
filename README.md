@@ -76,3 +76,12 @@ Open `assets/weeks/wNN.js`. A lesson looks like:
 ```
 Then run `node tools/check-weeks.js` — it reports any code line without an explanation.
 Progress and quiz scores are stored in the student's own browser (localStorage).
+
+## Upgrade: clearer concepts, code and controls
+
+- **In simple words** — every lesson starts with one everyday picture (a restaurant, a postcard, a locker…). The texts live in `assets/simple.js` (`WP.SIMPLE[week][lesson]`); a lesson can also carry its own `simple:'…'`.
+- **Word help** — click any word in a code example (`echo`, `$_POST`, `<form>`, `margin`, `SELECT`…) and a small note says what it means. The dictionary is `assets/glossary.js`.
+- **Code boxes** — `‹ Back` / `Next line ›` with “Step 4 of 10” and a progress line; after the last line the box tells you to press **Run**.
+- **Animations tell the whole story** — ▶ Play / ⏭ Step run a full demo (`story()` in `assets/labs.js`): XAMPP fails while Apache is stopped, then works; GET then POST; traditional reload then AJAX; GET → POST → PUT → DELETE; three validation attempts. The widget’s own buttons still run one part.
+- **Slides** — the blue button always says what the next press does (*Next point*, *Next line*, *Run the code*, *Next step*, *Show the answer*, *Next slide*). `→` next step, `←` back, `↓` / `↑` next / previous slide, `S` list of slides, `P` play / pause, `?` all keys. Swipe works on touch screens.
+- `node tools/check-weeks.js` also checks that every lesson has its “In simple words” text.

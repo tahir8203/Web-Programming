@@ -16,7 +16,9 @@ function laneUI(root,left,right){const lane=el('div','lane','<div class="box" da
   return{stage,send,on,L,R:Rr}}
 function btn(t,cls){return el('button','btn sm'+(cls?' '+cls:''),t)}
 function row(root){const r=el('div','vz-row');root.appendChild(r);return r}
-let busy=new WeakMap();async function once(root,fn){if(busy.get(root))return;busy.set(root,1);const c=WP.anim.ctlOf(root);c.run(1);try{await fn()}finally{busy.delete(root);c.run(-1)}}
+let busy=new WeakMap();async function once(root,fn){const c=WP.anim.ctlOf(root),k=c.box||root;if(busy.get(k))return;busy.set(k,1);c.run(1);try{await fn()}finally{busy.delete(k);c.run(-1)}}
+/* story(): the full demo that ▶ Play / ⏭ Step / → runs (several parts in a row); the widget's own buttons still run one part */
+function story(root,fn){WP.anim.ctlOf(root).story=()=>once(root,fn)}
 
 /* 1. Client / server request–response */
 WP.lab('web',{title:'How a web page reaches you',icon:'🌐',week:1,desc:'Watch the browser send an HTTP **request** and the web server send back a **response**.'},(root,o)=>{
@@ -27,11 +29,16 @@ WP.lab('web',{title:'How a web page reaches you',icon:'🌐',week:1,desc:'Watch 
   const r=row(root);r.appendChild(el('span','muted','Type a URL:'));const sel=el('select','vz-in mono');choices.forEach((c,i)=>sel.appendChild(new Option('http://www.ucp.edu.pk/'+c.label,i)));r.appendChild(sel);const go=btn('▶ Send request','pri');r.appendChild(go);
   const ln=laneUI(root,o.client||['💻','Browser<br><small>client</small>'],o.server||['🖥️','Web server<br><small>Apache</small>']);
   const pg=el('div','minipage','<span style="color:#94a3b8">The page will appear here.</span>');pg.style.marginTop='10px';ln.stage.appendChild(pg);const say=cap(root);say('Pick a URL and press **Send request**.');
-  go.onclick=()=>once(root,async()=>{const c=choices[sel.value];pg.style.opacity=.3;
+  async function req(c){pg.style.opacity=.3;
     ln.on('l',1);say('1️⃣ The browser sends an HTTP **request**: `'+c.req+'`');await ln.send(c.req,1);ln.on('l',0);
     ln.on('r',1);say('2️⃣ The server looks for the file (or runs the PHP code)…');await wait(root,900);ln.on('r',0);
     say('3️⃣ The server sends an HTTP **response**: `'+c.res+'`');await ln.send(c.res,-1,c.err?'err':'res');
-    ln.on('l',1);pg.innerHTML=c.page;pg.style.opacity=1;say('4️⃣ The browser reads the HTML and draws the page. '+c.cap);await wait(root,600);ln.on('l',0)})});
+    ln.on('l',1);pg.innerHTML=c.page;pg.style.opacity=1;say('4️⃣ The browser reads the HTML and draws the page. '+c.cap);await wait(root,900);ln.on('l',0)}
+  go.onclick=()=>once(root,()=>req(choices[sel.value]));
+  // the full story: a page that exists, then a page that does not
+  story(root,async()=>{sel.value=0;await req(choices[0]);const bad=choices.findIndex(c=>c.err);if(bad<0)return;
+    sel.value=bad;say('Now ask for a page that does **not** exist on the server…');await wait(root,1300);await req(choices[bad]);
+    say('Same four steps every time. Only the **status code** changes: **200** = found, **404** = not found.')})});
 
 /* 2. Three-tier architecture */
 WP.lab('tiers',{title:'Three-tier architecture',icon:'🏛️',week:1,desc:'Presentation tier ↔ Application tier ↔ Data tier, shown with a student login.'},(root)=>{
@@ -53,7 +60,8 @@ WP.lab('url',{title:'Parts of a URL',icon:'🔗',week:1,desc:'Type any URL and s
   const INFO={protocol:'How to talk: http or https (secure).',host:'The domain name: which server on the Internet.',port:'Door number on the server (80 = http, 443 = https). Usually hidden.',path:'Which file/folder on the server.',query:'Extra data after ? as name=value pairs, joined with &.',hash:'A spot inside the page (never sent to the server).'};
   let parts=[];
   function parse(){let u;try{u=new URL(inp.value)}catch(e){view.innerHTML='<span style="color:var(--bad)">Not a valid URL (start with http:// or https://)</span>';leg.innerHTML='';parts=[];return}
-    parts=[['protocol',u.protocol+'//'],['host',u.hostname],['port',u.port?':'+u.port:''],['path',u.pathname],['query',u.search],['hash',u.hash]].filter(p=>p[1]);
+    const pm=/^[a-z]+:\/\/[^\/:?#]+(:\d+)/i.exec(inp.value.trim());
+    parts=[['protocol',u.protocol+'//'],['host',u.hostname],['port',pm?pm[1]:''],['path',u.pathname],['query',u.search],['hash',u.hash]].filter(p=>p[1]);
     view.innerHTML=parts.map((p,i)=>'<span data-i="'+i+'">'+esc(p[1])+'</span>').join('');
     leg.innerHTML=parts.map((p,i)=>'<div data-i="'+i+'"><b>'+p[0]+'</b>'+esc(INFO[p[0]])+'</div>').join('');
     if(u.search){const q=[...u.searchParams].map(([k,v])=>'`'+k+'` = `'+v+'`').join(', ');say('Query string data the server receives: '+q)}else say('Hover or tap a part to see what it means.')}
@@ -69,7 +77,7 @@ WP.lab('tags',{title:'Anatomy of an HTML element',icon:'🏷️',week:1,desc:'Op
   const r=row(root);const play=btn('▶ Explain the element','pri');r.appendChild(play);const say=cap(root);say('An **element** = opening tag + content + closing tag.');
   const hi=i=>{$$('[data-i]',st).forEach(x=>x.classList.toggle('on',+x.dataset.i===i));if(parts[i])say(parts[i][1])};
   st.onclick=e=>{const t=e.target.closest('[data-i]');if(t)hi(+t.dataset.i)};
-  play.onclick=()=>once(root,async()=>{for(let i=0;i<parts.length;i++){hi(i);await wait(root,1600)}hi(-1);say('Done! Browsers show only the content; tags tell them *how*.')});
+  play.onclick=()=>once(root,async()=>{for(let i=0;i<parts.length;i++){hi(i);await wait(root,1600)}hi(-1);say('Done! Browsers show only the content; tags tell them **how** to show it.')});
   root.appendChild(el('h4','','HTML entities: type a special character'));
   const ents=[['<','&amp;lt;','less than'],['>','&amp;gt;','greater than'],['&','&amp;amp;','ampersand'],['"','&amp;quot;','double quote'],['©','&amp;copy;','copyright'],[' ','&amp;nbsp;','non-breaking space']];
   const er=el('div','vz-row');ents.forEach(e=>{const b=el('span','chip',esc(e[0]===' '?'␣':e[0])+' → '+e[1]);b.title=e[2];b.style.cursor='pointer';b.onclick=()=>{$$('.chip',er).forEach(x=>x.classList.remove('on'));b.classList.add('on');say('Write `'+e[1].replace('&amp;','&')+'` in HTML to show **'+(e[0]===' '?'a space that never breaks':e[0])+'** ('+e[2]+'). We need it because < and > start tags.')};er.appendChild(b)});root.appendChild(er)});
@@ -79,17 +87,27 @@ WP.lab('xampp',{title:'XAMPP: start the server, open localhost',icon:'🧰',week
   const st=el('div','vz-stage');st.innerHTML='<table class="tablev"><tr><th>Module</th><th>Port</th><th>Status</th><th></th></tr><tr data-m="a"><td>Apache (web server + PHP)</td><td>80, 443</td><td class="s">⚪ Stopped</td><td><button class="btn sm">Start</button></td></tr><tr data-m="m"><td>MySQL (database)</td><td>3306</td><td class="s">⚪ Stopped</td><td><button class="btn sm">Start</button></td></tr></table>';
   root.appendChild(st);const r=row(root);const inp=el('input','vz-in mono');inp.value='localhost/hello.php';r.appendChild(inp);const go=btn('▶ Open in browser','pri');r.appendChild(go);
   const map=el('div','vz-stage');map.style.marginTop='8px';map.innerHTML='<div class="kv"><span>URL</span><span data-u>—</span><span>File</span><span data-f>—</span></div><div class="minipage" style="margin-top:8px">Browser window</div>';root.appendChild(map);const say=cap(root);say('Start **Apache** first. MySQL is only needed when PHP uses a database.');
-  const on={a:0,m:0};
-  $$('tr[data-m] button',st).forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),m=tr.dataset.m;if(on[m]){on[m]=0;$('.s',tr).textContent='⚪ Stopped';b.textContent='Start';tr.style.background='';return}
-    $('.s',tr).textContent='🟡 Starting…';await wait(root,700);on[m]=1;$('.s',tr).textContent='🟢 Running';b.textContent='Stop';tr.style.background='rgba(16,185,129,.12)';say(m==='a'?'Apache is running: your PC is now a web server called **localhost** (127.0.0.1).':'MySQL is running on port **3306**. Open **localhost/phpmyadmin** to manage databases.')});
-  go.onclick=()=>once(root,async()=>{const u=inp.value.trim().replace(/^https?:\/\//,'');const path=u.replace(/^localhost\/?/,'');const pg=$('.minipage',map);
+  const on={a:0,m:0};const TR=m=>$('tr[data-m='+m+']',st);
+  function stop(m){const tr=TR(m);on[m]=0;$('.s',tr).textContent='⚪ Stopped';$('button',tr).textContent='Start';tr.style.background=''}
+  async function start(m){const tr=TR(m);tr.style.background='rgba(245,158,11,.14)';$('.s',tr).textContent='🟡 Starting…';await wait(root,800);on[m]=1;$('.s',tr).textContent='🟢 Running';$('button',tr).textContent='Stop';tr.style.background='rgba(16,185,129,.12)';
+    say(m==='a'?'Apache is running: your PC is now a web server called **localhost** (127.0.0.1).':'MySQL is running on port **3306**. Open **localhost/phpmyadmin** to manage databases.')}
+  $$('tr[data-m] button',st).forEach(b=>b.onclick=()=>{const m=b.closest('tr').dataset.m;if(on[m])stop(m);else once(root,()=>start(m))});
+  async function open(){const u=inp.value.trim().replace(/^https?:\/\//,'');const path=u.replace(/^localhost\/?/,'');const pg=$('.minipage',map);
     $('[data-u]',map).textContent='http://'+u;$('[data-f]',map).textContent='C:\\xampp\\htdocs\\'+(path||'index.php').replace(/\//g,'\\');
     pg.innerHTML='⏳ Loading…';await wait(root,700);
     if(!/^localhost/.test(u)){pg.innerHTML='This lab only opens <b>localhost</b> addresses.';return}
-    if(!on.a){pg.innerHTML='<b style="color:#b91c1c">This site can’t be reached</b><br>localhost refused to connect. (Apache is stopped — press Start.)';say('No web server is running, so nothing answers on port 80.');return}
-    if(/\.php$/.test(path)){pg.innerHTML='<h3 style="margin:0">Hello, World!</h3><small>PHP ran on the server; the browser only got this HTML.</small>';say('Apache found **htdocs\\'+path+'**, PHP ran it, and the HTML result came back.')}
+    if(!on.a){pg.innerHTML='<b style="color:#b91c1c">This site can’t be reached</b><br>localhost refused to connect. (Apache is stopped — press Start.)';say('❌ No web server is running, so nothing answers on port 80.');return}
+    if(/\.php$/.test(path)){pg.innerHTML='<h3 style="margin:0">Hello, World!</h3><small>PHP ran on the server; the browser only got this HTML.</small>';say('✅ Apache found **htdocs\\'+path+'**, PHP ran it, and the HTML result came back.')}
     else if(/\.html?$/.test(path)){pg.innerHTML='<h3 style="margin:0">Static page</h3><small>HTML files are sent as they are.</small>';say('An .html file is sent without running PHP.')}
-    else{pg.innerHTML='<b>Index of /'+esc(path)+'</b><br>📁 hello.php<br>📁 project/';say('A folder: Apache lists its files (or opens index.php if it exists).')}})});
+    else{pg.innerHTML='<b>Index of /'+esc(path)+'</b><br>📁 hello.php<br>📁 project/';say('A folder: Apache lists its files (or opens index.php if it exists).')}}
+  go.onclick=()=>once(root,open);
+  // the full story: try with Apache stopped (fails) → start Apache → works → MySQL is optional
+  story(root,async()=>{stop('a');stop('m');inp.value='localhost/hello.php';
+    say('1️⃣ Apache is **stopped**. Watch what happens when we open the page now…');await wait(root,1300);await open();await wait(root,1500);
+    say('2️⃣ So first press **Start** next to Apache in the XAMPP Control Panel.');await wait(root,1200);await start('a');await wait(root,1400);
+    say('3️⃣ Now open **localhost/hello.php** again…');await wait(root,1000);await open();await wait(root,1700);
+    say('4️⃣ **MySQL** is only needed when PHP uses a database (from Week 7). Start it the same way.');await wait(root,1200);await start('m');await wait(root,1200);
+    say('Rule: **Start Apache → save the file in htdocs → open localhost/file.php**. Never double-click a .php file.')})});
 
 /* 5b. First PHP page, from start to finish (for a brand-new student) */
 WP.lab('firstphp',{title:'Your first PHP page, click by click',icon:'🚀',week:2,desc:'Watch every step a new student does: start Apache, test localhost, make a folder in htdocs, write hello.php in VS Code, save, and open it in the browser.'},(root)=>{
@@ -140,14 +158,18 @@ WP.lab('getpost',{title:'GET vs POST: where does the form data go?',icon:'📮',
   const r=row(root);const nm=el('input','vz-in');nm.value='Ali';nm.placeholder='name';const pw=el('input','vz-in');pw.value='secret123';pw.type='password';r.append('Name',nm,'Password',pw);
   const r2=row(root);const g=btn('Send with GET','pri'),p=btn('Send with POST','cy');r2.append(g,p);
   const ln=laneUI(root,['💻','Browser'],['🖥️','login.php']);
-  const info=el('div','vz-stage');info.style.marginTop='10px';info.innerHTML='<div class="kv"><span>Address bar</span><span data-u>localhost/login.php</span><span>Request body</span><span data-b>—</span><span>In history?</span><span data-h>—</span></div>';root.appendChild(info);const say=cap(root);say('Both methods send the same data. The difference is **where** it travels.');
+  const info=el('div','vz-stage');info.style.marginTop='10px';info.innerHTML='<div class="kv"><span>Method</span><span data-m>—</span><span>Address bar</span><span data-u>localhost/login.php</span><span>Request body</span><span data-b>—</span><span>In history?</span><span data-h>—</span></div>';root.appendChild(info);const say=cap(root);say('Both methods send the same data. The difference is **where** it travels.');
   async function send(m){const q='name='+encodeURIComponent(nm.value)+'&pass='+encodeURIComponent(pw.value);const U=$('[data-u]',info),B=$('[data-b]',info),H=$('[data-h]',info);
+    $('[data-m]',info).innerHTML='<b>'+m+'</b>';g.classList.toggle('on',m==='GET');p.classList.toggle('on',m==='POST');
     U.textContent='localhost/login.php';B.textContent='—';H.textContent='—';ln.on('l',1);
-    if(m==='GET'){say('GET adds the data to the **URL** after a `?`. Everyone can see it — even the password!');U.innerHTML='localhost/login.php<b style="color:var(--bad)">?'+esc(q)+'</b>';await ln.send('GET /login.php?'+q,1);H.textContent='Yes — saved in history and bookmarks ⚠️';B.textContent='(empty)'}
-    else{say('POST puts the data in the hidden request **body**. The URL stays clean.');B.innerHTML='<b style="color:var(--ok)">'+esc(q)+'</b>';await ln.send('POST /login.php  [body]',1,'');H.textContent='No';}
-    ln.on('l',0);ln.on('r',1);await wait(root,600);say(m==='GET'?'PHP reads it with `$_GET["name"]`. Use GET for searches and links (safe to bookmark).':'PHP reads it with `$_POST["name"]`. Use POST for passwords, sign-ups and anything that changes data.');
+    if(m==='GET'){say('**GET** adds the data to the **URL** after a `?`. Everyone can see it — even the password!');U.innerHTML='localhost/login.php<b style="color:var(--bad)">?'+esc(q)+'</b>';B.textContent='(empty)';await ln.send('GET /login.php?'+q,1);H.textContent='Yes — saved in history and bookmarks ⚠️'}
+    else{say('**POST** puts the data in the hidden request **body**. The URL stays clean.');B.innerHTML='<b style="color:var(--ok)">'+esc(q)+'</b>';await ln.send('POST /login.php  [body]',1,'');H.textContent='No'}
+    ln.on('l',0);ln.on('r',1);say(m==='GET'?'PHP reads it with `$_GET["name"]`. Use GET for searches and links (safe to bookmark).':'PHP reads it with `$_POST["name"]`. Use POST for passwords, sign-ups and anything that changes data.');await wait(root,1100);
     await ln.send('200 OK · Welcome '+nm.value,-1,'res');ln.on('r',0)}
-  g.onclick=()=>once(root,()=>send('GET'));p.onclick=()=>once(root,()=>send('POST'))});
+  g.onclick=()=>once(root,()=>send('GET'));p.onclick=()=>once(root,()=>send('POST'));
+  // the full story: the same form sent both ways
+  story(root,async()=>{await send('GET');await wait(root,1300);say('Now the **same form** again, this time with POST…');await wait(root,1200);await send('POST');await wait(root,900);
+    say('**GET** = data in the URL (visible, bookmarkable). **POST** = data in the body (hidden). Never send a password with GET.')})});
 
 /* 7. Git workflow */
 WP.lab('git',{title:'Git: working folder → staging → commit → GitHub',icon:'🌿',week:2,desc:'Click the commands in order and watch files move through Git’s four places.'},(root)=>{
@@ -245,23 +267,29 @@ WP.lab('ajax',{title:'Traditional request vs AJAX',icon:'⚡',week:7,desc:'Check
   const g=el('div','grid g2');const a=el('div','vz-stage','<b>Traditional (full reload)</b>'+mk());const b=el('div','vz-stage','<b>AJAX (partial update)</b>'+mk());g.append(a,b);root.appendChild(g);
   const r=row(root);const ba=btn('Check “ali” the traditional way'),bb=btn('Check “ali” with AJAX','pri');r.append(ba,bb);const say=cap(root);say('Both ask the server the same question: is the username **ali** free?');
   let kA=0,kB=0;
-  ba.onclick=()=>once(root,async()=>{const w=$('[data-white]',a);w.style.opacity=1;$('[data-r]',a).textContent='';say('The form is submitted: the browser throws the page away and downloads the **whole page** again (header, menu, CSS, images).');await wait(root,1600);kA+=48;$('[data-kb]',a).textContent=kA+' KB';w.style.opacity=0;$('[data-r]',a).textContent='❌ Taken';$('[data-r]',a).style.color='#b91c1c';say('Page is back. The user waited and the screen flashed white.')});
-  bb.onclick=()=>once(root,async()=>{const s=$('[data-r]',b);s.textContent='⏳';say('JavaScript sends a small request **in the background** (XMLHttpRequest). The page stays on screen; you can keep typing.');await wait(root,900);kB+=0.01;s.textContent='❌ Taken';s.style.color='#b91c1c';s.style.animation='pop .4s';$('[data-kb]',b).textContent='12 bytes ('+kB.toFixed(2)+' KB total)';say('Only the word “Taken” came back and only that **one span** changed. Faster, smoother, less data.')})});
+  async function trad(){const w=$('[data-white]',a);a.classList.add('on');w.style.opacity=1;$('[data-r]',a).textContent='';say('**Traditional:** the form is submitted. The browser throws the page away and downloads the **whole page** again (header, menu, CSS, images).');await wait(root,1700);kA+=48;$('[data-kb]',a).textContent=kA+' KB';w.style.opacity=0;$('[data-r]',a).textContent='❌ Taken';$('[data-r]',a).style.color='#b91c1c';say('The page is back. The user waited, the screen flashed white and **48 KB** were downloaded for one small answer.');await wait(root,1200);a.classList.remove('on')}
+  async function ajx(){const s=$('[data-r]',b);b.classList.add('on');s.textContent='⏳';say('**AJAX:** JavaScript sends a small request **in the background** (XMLHttpRequest). The page stays on screen; you can keep typing.');await wait(root,1300);kB+=0.01;s.textContent='❌ Taken';s.style.color='#b91c1c';s.style.animation='pop .4s';$('[data-kb]',b).textContent='12 bytes ('+kB.toFixed(2)+' KB total)';say('Only the word “Taken” came back and only that **one span** changed. Faster, smoother, less data.');await wait(root,1200);b.classList.remove('on')}
+  ba.onclick=()=>once(root,trad);bb.onclick=()=>once(root,ajx);
+  // the full story: the old way first, then AJAX, then compare
+  story(root,async()=>{await trad();say('Now the same question with **AJAX**…');await wait(root,1100);await ajx();say('Compare the two boxes: **48 KB + white flash** against **12 bytes and no reload**. That is why modern sites use AJAX.')})});
 
 /* 15. XHR readyState + sync vs async */
 WP.lab('xhr',{title:'XMLHttpRequest: readyState and async',icon:'📡',week:7,desc:'Step through readyState 0 → 4, then compare a synchronous and an asynchronous call.'},(root)=>{
   const S=[['0','UNSENT','`new XMLHttpRequest()` — object created.'],['1','OPENED','`xhr.open("GET","check.php?u=ali",true)` — request set up.'],['2','HEADERS','`xhr.send()` — sent; the response headers arrived.'],['3','LOADING','The response body is downloading…'],['4','DONE','Finished. If `status == 200`, read `xhr.responseText`.']];
-  const st=el('div','states',S.map(s=>'<div><b>'+s[0]+'</b>'+s[1]+'</div>').join(''));root.appendChild(st);const r=row(root);const go=btn('▶ Send request','pri');r.appendChild(go);const say=cap(root);
-  go.onclick=()=>once(root,async()=>{const d=$$('div',st);d.forEach(x=>x.className='');for(let i=0;i<5;i++){d.forEach((x,j)=>{x.classList.toggle('on',j===i);x.classList.toggle('done',j<i)});say('readyState **'+S[i][0]+'** — '+S[i][2]);await wait(root,1300)}d[4].classList.add('done');say('`onload` / `onreadystatechange` runs: status **200**, responseText = **"Taken"**.')});
+  const st=el('div','states',S.map(s=>'<div><b>'+s[0]+'</b>'+s[1]+'</div>').join(''));root.appendChild(st);const r=row(root);const go=btn('▶ Send request','pri');r.appendChild(go);const say=cap(root);say('Every XHR request counts **readyState** from 0 up to 4. Press **Send request**.');
+  async function states(){const d=$$('div',st);d.forEach(x=>x.className='');for(let i=0;i<5;i++){d.forEach((x,j)=>{x.classList.toggle('on',j===i);x.classList.toggle('done',j<i)});say('readyState **'+S[i][0]+'** — '+S[i][2]);await wait(root,1300)}d[4].classList.remove('on');d[4].classList.add('done');say('`onload` / `onreadystatechange` runs: status **200**, responseText = **"Taken"**.');await wait(root,1000)}
+  go.onclick=()=>once(root,states);
   root.appendChild(el('h4','','Synchronous vs asynchronous'));
   const clk=el('div','vz-stage','<div style="display:flex;align-items:center;gap:12px"><span data-sp style="font-size:28px;display:inline-block">⏳</span><span>The page: <b data-t>0</b> clicks on “Like”</span><button class="btn sm" data-like>👍 Like</button></div><div class="timeline"><i style="background:rgba(37,99,235,.25)"></i><span>request timeline</span></div>');root.appendChild(clk);
-  const r2=row(root);const sy=btn('Call with async = false'),as=btn('Call with async = true','pri');r2.append(sy,as);const say2=cap(root);
+  const r2=row(root);const sy=btn('Call with async = false'),as=btn('Call with async = true','pri');r2.append(sy,as);const say2=cap(root);say2('The spinning ⏳ shows that the page is alive. Try both buttons and click 👍 while the request runs.');
   let likes=0,frozen=false;const sp=$('[data-sp]',clk);let ang=0;setInterval(()=>{if(!frozen&&document.contains(sp)){ang+=12;sp.style.transform='rotate('+ang+'deg)'}},60);
   $('[data-like]',clk).onclick=()=>{if(frozen){say2('🧊 Click ignored — the page is **frozen** while waiting.');return}likes++;$('[data-t]',clk).textContent=likes};
-  async function call(sync){const bar=$('.timeline i',clk);bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width 2.5s linear';bar.style.width='100%';
-    if(sync){frozen=true;say2('**Synchronous**: the browser stops everything until the reply arrives. Try clicking Like now…')}else say2('**Asynchronous**: the request runs in the background. Keep clicking Like — the page still works!');
-    await wait(root,2600);frozen=false;say2(sync?'Reply arrived; the page unfreezes. That is why we always use **async = true**.':'Reply arrived and a callback handled it. The user never waited.')}
-  sy.onclick=()=>once(clk,()=>call(true));as.onclick=()=>once(clk,()=>call(false))});
+  async function call(sync){const bar=$('.timeline i',clk);bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width 2.5s linear';bar.style.width='100%';clk.classList.toggle('frozen',sync);
+    if(sync){frozen=true;say2('**Synchronous (async = false)**: the browser stops everything until the reply arrives. The ⏳ stops spinning and Like does nothing…')}else say2('**Asynchronous (async = true)**: the request runs in the background. The ⏳ keeps spinning — keep clicking Like, the page still works!');
+    await wait(root,2600);frozen=false;clk.classList.remove('frozen');say2(sync?'Reply arrived; the page unfreezes. That is why we always use **async = true**.':'Reply arrived and a callback handled it. The user never waited.')}
+  sy.onclick=()=>once(root,()=>call(true));as.onclick=()=>once(root,()=>call(false));
+  // the full story: the five states, then the frozen page, then the smooth page
+  story(root,async()=>{await states();await call(true);await wait(root,1300);await call(false);await wait(root,600)})});
 
 /* 16. PHP + MySQL insert */
 WP.lab('db',{title:'PHP + MySQL: saving a form',icon:'🗄️',week:7,desc:'Fill a form; watch PHP run a prepared INSERT and MySQL add the row.'},(root)=>{
@@ -321,9 +349,12 @@ WP.lab('soap',{title:'A SOAP web service call',icon:'🧼',week:11,desc:'A clien
   const ln=laneUI(root,['💻','SOAP client<br><small>client.php</small>'],['🖥️','SOAP server<br><small>server.php</small>']);
   const g=el('div','grid g2');const rq=el('pre','console server'),rs=el('pre','console server');rq.textContent='request envelope';rs.textContent='response envelope';g.append(rq,rs);root.appendChild(g);const say=cap(root);say('Both sides speak **XML** over HTTP. Neither side needs to know the other’s programming language.');
   const grade=x=>x>=85?'A':x>=70?'B':x>=60?'C':x>=50?'D':'F';
-  go.onclick=()=>once(root,async()=>{const v=+m.value||0;rq.textContent='<soap:Envelope>\n  <soap:Body>\n    <getGrade>\n      <marks>'+v+'</marks>\n    </getGrade>\n  </soap:Body>\n</soap:Envelope>';rs.textContent='…';
-    say('1️⃣ The client wraps the call in a SOAP **envelope** and POSTs it.');await ln.send('POST  <getGrade>',1);ln.on('r',1);say('2️⃣ The server unpacks the XML and runs the PHP function getGrade('+v+').');await wait(root,900);ln.on('r',0);
-    rs.textContent='<soap:Envelope>\n  <soap:Body>\n    <getGradeResponse>\n      <return>'+grade(v)+'</return>\n    </getGradeResponse>\n  </soap:Body>\n</soap:Envelope>';await ln.send('200 OK  <return>'+grade(v)+'</return>',-1,'res');say('3️⃣ The client reads `<return>` → grade **'+grade(v)+'**.')})});
+  go.onclick=()=>once(root,async()=>{const v=+m.value||0;rq.textContent='<soap:Envelope>\n  <soap:Body>\n    <getGrade>\n      <marks>'+v+'</marks>\n    </getGrade>\n  </soap:Body>\n</soap:Envelope>';rs.textContent='(waiting for the server…)';
+    ln.on('l',1);say('1️⃣ The client wraps the call in a SOAP **envelope** (left box) and POSTs it.');await ln.send('POST  <getGrade>',1);ln.on('l',0);
+    ln.on('r',1);say('2️⃣ The server unpacks the XML and runs the PHP function `getGrade('+v+')` → **'+grade(v)+'**.');await wait(root,1100);
+    rs.textContent='<soap:Envelope>\n  <soap:Body>\n    <getGradeResponse>\n      <return>'+grade(v)+'</return>\n    </getGradeResponse>\n  </soap:Body>\n</soap:Envelope>';
+    say('3️⃣ The server wraps the answer in a **response envelope** (right box) and sends it back.');await ln.send('200 OK  <return>'+grade(v)+'</return>',-1,'res');ln.on('r',0);
+    ln.on('l',1);say('4️⃣ The client reads `<return>` → grade **'+grade(v)+'**. It never saw the PHP code, only XML.');await wait(root,900);ln.on('l',0)})});
 
 /* 21. Responsive design */
 WP.lab('responsive',{title:'Responsive design and media queries',icon:'📱',week:12,desc:'Drag the width from phone to laptop and watch the layout adapt.'},(root)=>{
@@ -358,21 +389,30 @@ WP.lab('angular',{title:'Angular data binding (simulation)',icon:'🅰️',week:
 
 /* 24. REST API */
 WP.lab('rest',{title:'REST API: GET, POST, PUT, DELETE',icon:'🔌',week:15,desc:'Send HTTP methods to /api/students and watch the JSON response and the data change.'},(root)=>{
-  let data=[{id:1,name:'Ali'},{id:2,name:'Ayesha'}],next=3;
+  const START=()=>[{id:1,name:'Ali'},{id:2,name:'Ayesha'}];let data=START(),next=3;
   const r=row(root);const m=el('select','vz-in mono');['GET','POST','PUT','DELETE'].forEach(x=>m.appendChild(new Option(x)));const u=el('input','vz-in mono');u.value='/api/students';u.style.flex='1';const b=el('input','vz-in mono');b.value='{"name":"Bilal"}';const go=btn('Send','pri');r.append(m,u,go);const r2=row(root);r2.append('Body (JSON)',b);
   const ln=laneUI(root,['💻','Client<br><small>Angular / fetch()</small>'],['🖥️','REST API<br><small>server</small>']);
-  const g=el('div','grid g2');const res=el('pre','console server');res.textContent='Response…';const db=el('div','');g.append(res,db);root.appendChild(g);const say=cap(root);
+  const g=el('div','grid g2');const res=el('pre','console server');res.textContent='Response…';const db=el('div','');g.append(res,db);root.appendChild(g);const say=cap(root);say('Choose a method and press **Send**. The table on the right is the data on the server.');
   const drawDb=(hi)=>{db.innerHTML='<table class="tablev"><tr><th>id</th><th>name</th></tr>'+data.map(d=>'<tr'+(d.id===hi?' class="new"':'')+'><td>'+d.id+'</td><td>'+esc(d.name)+'</td></tr>').join('')+'</table>'};drawDb();
-  m.onchange=()=>{const v=m.value;u.value=v==='GET'||v==='POST'?'/api/students':'/api/students/2';b.value=v==='PUT'?'{"name":"Ayesha Khan"}':'{"name":"Bilal"}';b.disabled=v==='GET'||v==='DELETE'};b.disabled=true;
-  go.onclick=()=>once(root,async()=>{const M=m.value,U=u.value.trim();const id=+(U.match(/\/(\d+)$/)||[])[1];let body={};try{body=JSON.parse(b.value||'{}')}catch(e){}
-    say('Sending **'+M+' '+U+'**…');await ln.send(M+' '+U,1);let st=200,out,hi;
+  const preset=()=>{const v=m.value;u.value=v==='GET'||v==='POST'?'/api/students':'/api/students/2';b.value=v==='PUT'?'{"name":"Ayesha Khan"}':v==='POST'?'{"name":"Bilal"}':'';b.disabled=v==='GET'||v==='DELETE'};m.onchange=preset;preset();
+  const WHAT={GET:'**GET** = read. Nothing changes on the server.',POST:'**POST** = create. The body carries the new student.',PUT:'**PUT** = update. The id in the URL says **which** student.',DELETE:'**DELETE** = remove the student with that id.'};
+  const AFTER={GET:'**GET** returned the list as JSON. It never changes anything.',POST:'**POST** created a new student → **201 Created**. See the new row.',PUT:'**PUT** changed the existing student → **200 OK**.',DELETE:'**DELETE** removed it → **204 No Content** (nothing to send back).'};
+  async function req(){const M=m.value,U=u.value.trim();const id=+(U.match(/\/(\d+)$/)||[])[1];let body={};try{body=JSON.parse(b.value||'{}')}catch(e){}
+    ln.on('l',1);say('➡ Request: **'+M+' '+U+'** — '+WHAT[M]);await ln.send(M+' '+U,1);ln.on('l',0);let st=200,out,hi;
     if(!/^\/api\/students(\/\d+)?$/.test(U)){st=404;out={error:'Not found'}}
     else if(M==='GET'){out=id?data.find(d=>d.id===id)||(st=404,{error:'No student '+id}):data}
     else if(M==='POST'){const n={id:next++,name:body.name||'New'};data.push(n);st=201;out=n;hi=n.id}
     else if(M==='PUT'){const d=data.find(x=>x.id===id);if(d){d.name=body.name||d.name;out=d;hi=d.id}else{st=404;out={error:'No student '+id}}}
     else{const i=data.findIndex(x=>x.id===id);if(i>=0){data.splice(i,1);st=204;out=null}else{st=404;out={error:'No student '+id}}}
-    await ln.send(st+(st<300?' OK':' Error'),-1,st<300?'res':'err');res.textContent='HTTP '+st+'\nContent-Type: application/json\n\n'+(out==null?'(no content)':JSON.stringify(out,null,2));drawDb(hi);
-    say({GET:'**GET** reads data. It never changes anything.',POST:'**POST** creates a new student → **201 Created**.',PUT:'**PUT** updates an existing student.',DELETE:'**DELETE** removes it → **204 No Content**.'}[M]+(st===404?' (Here: **404**, that id does not exist.)':''))})});
+    const stText={200:'OK',201:'Created',204:'No Content',404:'Not Found'}[st];
+    ln.on('r',1);drawDb(hi);res.textContent='HTTP '+st+' '+stText+'\nContent-Type: application/json\n\n'+(out==null?'(no content)':JSON.stringify(out,null,2));
+    say('⬅ Response: status **'+st+' '+stText+'**'+(out==null?'':' with JSON')+'.');await ln.send(st+' '+stText,-1,st<300?'res':'err');ln.on('r',0);
+    say(st===404?'**404 Not Found**: that address or id does not exist.':AFTER[M]);await wait(root,900)}
+  go.onclick=()=>once(root,req);
+  // the full story: read, create, update, delete (CRUD) on the same list
+  story(root,async()=>{data=START();next=3;drawDb();
+    for(const M of ['GET','POST','PUT','DELETE']){m.value=M;preset();await wait(root,300);await req()}
+    m.value='GET';preset();say('The four methods = **CRUD**: POST **C**reate, GET **R**ead, PUT **U**pdate, DELETE **D**elete. One URL, four actions.')})});
 
 /* 25. PHP foreach loop */
 WP.lab('foreach',{title:'PHP arrays and foreach',icon:'🔁',week:6,desc:'Watch foreach visit every key => value pair of an associative array.'},(root)=>{
@@ -387,9 +427,14 @@ WP.lab('foreach',{title:'PHP arrays and foreach',icon:'🔁',week:6,desc:'Watch 
 WP.lab('validate',{title:'Client-side validation flow',icon:'✅',week:5,desc:'See how onsubmit="return validateForm()" lets the form go or stops it.'},(root)=>{
   const r=row(root);const n=el('input','vz-in');n.placeholder='Name';const p=el('input','vz-in');p.placeholder='Phone 03xxxxxxxxx';const go=btn('Submit','pri');r.append(n,p,go);
   const steps=el('div','states','<div>1<br>onsubmit fires</div><div>2<br>check name</div><div>3<br>check phone regex</div><div>4<br>return true/false</div><div>5<br>sent to server?</div>');root.appendChild(steps);const say=cap(root);say('Leave a box empty or type a wrong phone, then press Submit.');
-  go.onclick=()=>once(root,async()=>{const d=$$('div',steps);d.forEach(x=>x.className='');const set=(i,ok)=>{d.forEach((x,j)=>x.classList.toggle('on',j===i));if(ok!=null)d[i].classList.add(ok?'done':'')};
+  async function check(){const d=$$('div',steps);d.forEach(x=>x.className='');const set=(i)=>d.forEach((x,j)=>{x.classList.toggle('on',j===i);x.classList.toggle('done',j<i&&!x.classList.contains('bad'))});const fail=i=>{d[i].classList.add('bad')};
     set(0);say('The browser calls `validateForm()` **before** sending anything.');await wait(root,1000);
-    set(1);if(n.value.trim()===''){say('❌ `name.trim() === ""` → `alert("Name is required")` and **return false**.');await wait(root,1000);set(3);await wait(root,700);set(4);say('🛑 Because the function returned **false**, the form is **not sent**. No server trip wasted.');return}
-    say('✔ Name is filled.');await wait(root,900);set(2);if(!/^03\d{9}$/.test(p.value)){say('❌ `/^03\\d{9}$/.test(phone)` is **false** → alert and **return false**.');await wait(root,1000);set(3);await wait(root,700);set(4);say('🛑 Form stopped. The user fixes the phone and tries again.');return}
-    say('✔ Phone matches the pattern.');await wait(root,900);set(3);say('Everything is valid → **return true**.');await wait(root,900);set(4);d[4].classList.add('done');say('✅ The browser sends the form to the server (PHP should **check again** — users can switch off JavaScript).')})});
+    set(1);if(n.value.trim()===''){fail(1);say('❌ `name.trim() === ""` → `alert("Name is required")` and **return false**.');await wait(root,1100);set(3);fail(3);say('The function returns **false**.');await wait(root,800);set(4);fail(4);say('🛑 Because the function returned **false**, the form is **not sent**. No server trip wasted.');await wait(root,900);return}
+    say('✔ Name is filled.');await wait(root,900);set(2);if(!/^03\d{9}$/.test(p.value)){fail(2);say('❌ `/^03\\d{9}$/.test(phone)` is **false** → alert and **return false**.');await wait(root,1100);set(3);fail(3);say('The function returns **false**.');await wait(root,800);set(4);fail(4);say('🛑 Form stopped. The user fixes the phone and tries again.');await wait(root,900);return}
+    say('✔ Phone matches the pattern `03` + 9 digits.');await wait(root,900);set(3);say('Everything is valid → **return true**.');await wait(root,900);set(4);d[4].classList.add('done');say('✅ The browser sends the form to the server (PHP should **check again** — users can switch off JavaScript).');await wait(root,900)}
+  go.onclick=()=>once(root,check);
+  // the full story: empty name → wrong phone → everything correct
+  story(root,async()=>{n.value='';p.value='';say('Try 1: both boxes are **empty**. Submit…');await wait(root,1200);await check();
+    n.value='Ali';p.value='12345';say('Try 2: the name is filled, but the phone is **12345**. Submit…');await wait(root,1300);await check();
+    p.value='03001234567';say('Try 3: name **Ali** and phone **03001234567**. Submit…');await wait(root,1300);await check()})});
 })();
