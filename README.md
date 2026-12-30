@@ -85,3 +85,10 @@ Progress and quiz scores are stored in the student's own browser (localStorage).
 - **Animations tell the whole story** — ▶ Play / ⏭ Step run a full demo (`story()` in `assets/labs.js`): XAMPP fails while Apache is stopped, then works; GET then POST; traditional reload then AJAX; GET → POST → PUT → DELETE; three validation attempts. The widget’s own buttons still run one part.
 - **Slides** — the blue button always says what the next press does (*Next point*, *Next line*, *Run the code*, *Next step*, *Show the answer*, *Next slide*). `→` next step, `←` back, `↓` / `↑` next / previous slide, `S` list of slides, `P` play / pause, `?` all keys. Swipe works on touch screens.
 - `node tools/check-weeks.js` also checks that every lesson has its “In simple words” text.
+
+## Slides v3: separate controls, screen fit, simple examples
+
+- **Two separate controls in presentation mode.** Blue **Next slide ›** (`→` / PageDown) and **‹ Previous slide** (`←` / PageUp) change the slide. Green **Next line / Next step ›** (`Space` / `Enter` / `↓` / click) does the next small step on the current slide: explain the next code line, run the code, move the animation, highlight the next point, show the answer. Skip the line-by-line part simply by pressing `→`.
+- **Every slide fits the screen.** If a slide is taller than the screen it is scaled down a little (and uses the full width) so nothing hides behind the control bar.
+- **Proper slide headings.** Each slide has a badge (Concept, Code example, Animation, Table, Remember, Quiz, Lab task), “Week · Lesson k of n” and an underlined title. All points are visible at once; a step puts a spotlight on one point at a time.
+- **A simple example for every lesson** (`assets/examples.js`, `WP.EXAMPLES[week][lesson]`, or `example:'…'` in the lesson), shown beside “In simple words” on the lesson page and on the slide. `node tools/check-weeks.js` checks that none is missing.

@@ -510,3 +510,50 @@ body.presenting{overflow:hidden}
 @media(max-width:800px){.pv-bar{flex-wrap:wrap}}
 .pv-count{flex:none}
 @media(max-width:1400px){.pv-lbl{display:none}}
+
+/* ===== slide formatting v3: proper headings, two-card intro, spotlight points, separate controls, screen fit ===== */
+.simple.ex{border-color:rgba(16,185,129,.45);border-left-color:#10b981;background:linear-gradient(90deg,rgba(16,185,129,.13),rgba(16,185,129,.04))}
+.simple.ex .h{color:#047857}
+[data-theme=dark] .simple.ex .h,.present:not(.light) .simple.ex .h{color:#34d399}
+.simple code{white-space:normal;word-break:break-word}
+.pv-slide{padding:22px 40px 18px;font-size:20px}
+.pv-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.pv-badge{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;letter-spacing:.03em;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;white-space:nowrap}
+.pv-head .pv-kick{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-slide h2{font-size:36px;line-height:1.15;margin:0 0 14px;padding-bottom:10px;border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#2563eb,#06b6d4,transparent) 1}
+.pv-code h2{font-size:27px;margin:0 0 10px;padding-bottom:6px}
+.pv-q h2{border-image:none;border-bottom:0;font-size:32px}
+.pv-duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 12px}
+.pv-duo.one{grid-template-columns:1fr}
+.pv-duo .simple{margin:0;font-size:19px;line-height:1.45}
+.pv-slide .pv-duo .simple .h{font-size:13px}
+.pv-lead{font-size:20px;margin:8px 0 10px;line-height:1.5}
+.pv-slide .points{gap:8px;margin:8px 0}
+.pv-slide .points.two{grid-template-columns:1fr 1fr}
+.pv-slide .points li{font-size:19px;padding:10px 14px 10px 42px}
+.pv-frags li{opacity:1;transform:none;animation:slideIn .45s both;transition:opacity .3s,transform .3s,box-shadow .3s,border-color .3s}
+.pv-frags.spot li{opacity:.4}
+.pv-frags.spot li.on{opacity:1;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.35);transform:scale(1.015)}
+.pv-slide table.t{font-size:17px}
+.pv-slide .mistake,.pv-slide .callout{font-size:20px}
+.pv-hint{margin-top:8px;font-size:14px}
+.pv-viz .viz{margin:6px 0}
+.pv-code .code{max-height:calc(100vh - 360px)}
+.pv-code .out{max-height:calc(100vh - 360px)}
+@media(max-width:900px){.pv-duo,.pv-slide .points.two{grid-template-columns:1fr}.pv-slide{padding:16px}.pv-slide h2{font-size:26px}}
+/* control bar: slides (blue) and steps (green) are two separate groups */
+.pv-bar button:disabled{opacity:.4;cursor:default;box-shadow:none}
+.pv-bar button.pri{min-width:150px}
+.pv-steps{display:inline-flex;align-items:center;gap:7px}
+.pv-stl{font-size:12.5px;color:#93a4c3;white-space:nowrap}
+.pv-bar button.stp{min-width:170px;font-weight:700;background:linear-gradient(135deg,#059669,#0d9488);border-color:transparent;box-shadow:0 4px 14px rgba(5,150,105,.4)}
+@media(max-width:1250px){.pv-stl{display:none}.pv-bar button.pri{min-width:0}.pv-bar button.stp{min-width:0}}
+@media(max-width:1000px){.pv-prog{display:none}}
+.pv-bar{gap:6px;padding:8px 12px}
+.pv-bar button{padding:7px 11px}
+.pv-bar button.pri{min-width:132px;padding:8px 14px}
+.pv-bar button.stp{min-width:150px;padding:8px 14px}
+.pv-count{font-size:12.5px}
+.pv-prog{min-width:0}
+@media(max-width:1500px){.pv-stl,.pv-prog{display:none}.pv-count{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:1100px){.pv-bar [data-p=theme],.pv-bar label{display:none}}

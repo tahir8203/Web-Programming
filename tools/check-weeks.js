@@ -26,7 +26,7 @@ for(const f of files){const weeks={};const ctx={WP:{week:(n,d)=>{d.n=n;weeks[n]=
   console.log(f+': '+ws.map(w=>'week '+w.n+' — '+(w.lessons||[]).length+' lessons, '+(w.quiz||[]).length+' quiz').join('; ')||'');
 }
 /* every lesson needs its "In simple words" text (assets/simple.js, or simple:'…' in the lesson) */
-if(!process.argv.slice(2).length){const sctx={WP:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','assets','simple.js'),'utf8'),sctx);const SIM=sctx.WP.SIMPLE||{};
+if(!process.argv.slice(2).length){const sctx={WP:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','assets','simple.js'),'utf8'),sctx);const SIM=sctx.WP.SIMPLE||{};const ectx={WP:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','assets','examples.js'),'utf8'),ectx);const EXS=ectx.WP.EXAMPLES||{};
   for(const f of files){const weeks={};vm.runInNewContext(fs.readFileSync(path.join(dir,f),'utf8'),{WP:{week:(n,d)=>{weeks[n]=d}},console});
-    for(const n in weeks){const ls=weeks[n].lessons||[],sm=SIM[n]||[];ls.forEach((L,i)=>{if(!L.simple&&!sm[i])warn(f,'lesson '+(i+1)+' has no "In simple words" text')});if(sm.length>ls.length)warn(f,'simple.js has '+sm.length+' texts for week '+n+' but the week has '+ls.length+' lessons')}}}
+    for(const n in weeks){const ls=weeks[n].lessons||[],sm=SIM[n]||[];ls.forEach((L,i)=>{if(!L.simple&&!sm[i])warn(f,'lesson '+(i+1)+' has no "In simple words" text');if(!L.example&&!(EXS[n]||[])[i])warn(f,'lesson '+(i+1)+' has no "Simple example" text')});if((EXS[n]||[]).length>ls.length)warn(f,'examples.js has too many texts for week '+n);if(sm.length>ls.length)warn(f,'simple.js has '+sm.length+' texts for week '+n+' but the week has '+ls.length+' lessons')}}}
 console.log(problems?problems+' problem(s)':'All good');process.exitCode=problems?1:0;

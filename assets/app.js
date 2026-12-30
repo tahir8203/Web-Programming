@@ -252,6 +252,7 @@ function codeLab(c){
   return wrap}
 WP.codeLab=codeLab;
 /* everyday-language summary of a lesson: from the lesson itself (simple:'…') or from assets/simple.js */
+WP.exampleOf=(w,i)=>{const L=WP.weeks[w]&&WP.weeks[w].lessons[i];return L?(L.example||((WP.EXAMPLES||{})[w]||[])[i]||''):''};
 WP.simpleOf=(w,i)=>{const L=WP.weeks[w]&&WP.weeks[w].lessons[i];return L?(L.simple||((WP.SIMPLE||{})[w]||[])[i]||''):''};
 
 /* ---------- animated widgets ---------- */
@@ -374,7 +375,8 @@ function outline(){const c=C();let h='<div class="crumbs"><a href="#home">Home</
 function lessonView(w,i){const d=WP.weeks[w],L=d.lessons[i];const box=el('div','lesson');
   box.appendChild(el('div','lnum','LESSON '+(i+1)+' OF '+d.lessons.length));
   box.appendChild(el('h2','',esc(L.title))).style.marginTop='4px';
-  const sw=WP.simpleOf(w,i);if(sw)box.appendChild(el('div','simple','<b class="h">💡 In simple words</b>'+md(sw)));
+  const sw=WP.simpleOf(w,i),ex=WP.exampleOf(w,i);if(sw)box.appendChild(el('div','simple','<b class="h">💡 In simple words</b>'+md(sw)));
+  if(ex)box.appendChild(el('div','simple ex','<b class="h">🧪 Simple example</b>'+md(ex)));
   if(L.text)box.appendChild(el('p','text',md(L.text)));
   if(L.points){const u=el('ul','points');L.points.forEach((p,j)=>{const li=el('li','',md(p));li.style.animationDelay=j*.08+'s';u.appendChild(li)});box.appendChild(u)}
   if(L.table){if(L.tableTitle)box.appendChild(el('h3','',esc(L.tableTitle)));const t=el('div','card');t.style.padding='0';t.style.overflow='auto';t.innerHTML='<table class="t"><tr>'+L.table.head.map(x=>'<th>'+md(x)+'</th>').join('')+'</tr>'+L.table.rows.map(r=>'<tr>'+r.map(x=>'<td>'+md(x)+'</td>').join('')+'</tr>').join('')+'</table>';box.appendChild(t)}
